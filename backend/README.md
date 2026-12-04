@@ -235,3 +235,14 @@ Express `0.0.0.0` дээр listen хийнэ. Compose MongoDB-ийн authenticat
 
 Atlas холболтын шаардлага: https://www.mongodb.com/docs/atlas/driver-connection/ . Production CORS origin-ийг бодитоор зөвшөөрөхөд frontend-ийн яг URL хэрэгтэй; одоогийн локал CORS зөвшөөрлийг жишээ domain-аар солихгүй.
 uuuuuuuu
+
+## Socket.IO холболт
+
+REST API болон Socket.IO нь нэг HTTP сервер, ижил PORT ашиглана (локал 3002, Docker 5001).
+CORS зөвшөөрлийг `CORS_ORIGINS`-оос, байхгүй бол `FRONTEND_URL`-аас авна.
+`joinCourse` үйл явдалд хичээлийн дугаар илгээхэд `course-<дугаар>` өрөөнд нэгдэнэ.
+Controller дотроос `req.app.get("io").to(`course-${courseId}`).emit("courseUpdated", data)` гэж мэдэгдэл илгээнэ.
+Өрөөнд нэгдэх нь одоогоор лабораторийн жишээ; нууц мэдээлэл түгээхийн өмнө хэрэглэгчийн эрх, хичээлд хамаарах эсэхийг шалгах хэрэгтэй.
+
+Vercel-д HTTP серверийг export хийдэг. Клиент `transports: ["websocket"]` ашиглана;
+дахин холбогдоход `joinCourse`-ийг дахин илгээнэ. Олон серверийн хооронд өрөөний мэдэгдэл дамжуулахад shared adapter шаардлагатай.

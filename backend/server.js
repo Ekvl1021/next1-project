@@ -1,5 +1,7 @@
 require("dotenv").config();
 const express = require("express");
+const http = require("node:http");
+const { Server } = require("socket.io");
 const cors = require("cors");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
@@ -22,13 +24,34 @@ if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
   throw new Error("Set JWT_SECRET to a random value at least 32 characters long.");
 }
 const app = express();
-const origins = (process.env.CORS_ORIGINS || process.env.FRONTEND_ORIGIN || "http://localhost:3001")
+const origins = (process.env.CORS_ORIGINS || process.env.FRONTEND_URL || process.env.FRONTEND_ORIGIN || "http://localhost:3001")
   .split(",").map((origin) => origin.trim()).filter(Boolean);
 app.use(cors({
   origin: origins,
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
   allowedHeaders: ["Content-Type", "Authorization"],
 }));
+const server = http.createServer(app);
+const io = new Server(server, {
+  cors: { origin: origins, methods: ["GET", "POST"] },
+});
+io.on("connection", (socket) => {
+  console.log("Socket connected:", socket.id);
+  socket.on("joinCourse", (courseId, acknowledge) => {
+    // Accept a course identifier only, never an arbitrary room name or object.
+    if (!["string", "number"].includes(typeof courseId)
+        || !/^[A-Za-z0-9_-]{1,100}$/.test(String(courseId))) {
+      if (typeof acknowledge === "function") acknowledge({ ok: false });
+      return;
+    }
+    socket.join(`course-${courseId}`);
+    if (typeof acknowledge === "function") acknowledge({ ok: true });
+  });
+  socket.on("disconnect", () => console.log("Socket disconnected:", socket.id));
+});
+app.set("io", io);
+app.set("httpServer", server);
+
 app.use("/api/assessments", express.json({ limit: "8mb" }));
 app.use(express.json({ limit: "32kb" }));
 app.use(logger);
@@ -175,11 +198,12 @@ if (require.main === module) {
     await require("./models/Student").init();
     await require("./models/Counter").init();
     await require("./models/Counter").updateOne({ _id: "students" }, { $setOnInsert: { value: 0 } }, { upsert: true });
-    app.listen(port, "0.0.0.0", () => console.log(`Lab 8 API: http://localhost:${port}; Swagger: http://localhost:${port}/api-docs/`));
+    server.listen(port, "0.0.0.0", () => console.log(`API + Socket.IO: http://localhost:${port}; Swagger: http://localhost:${port}/api-docs/`));
   }).catch(async (error) => {
     console.error("Startup failed:", error.message);
     await require("mongoose").disconnect();
     process.exitCode = 1;
   });
 }
-module.exports = app;
+// Vercel needs the HTTP server to receive WebSocket upgrade requests.
+module.exports = process.env.VERCEL ? server : app;
