@@ -13,7 +13,7 @@ function getMongoUri() {
   return uri;
 }
 
-async function connectDB(uri = getMongoUri(), options = {}) {
+async function connectWithRetry(uri, options = {}) {
   const attempts = Number(options.attempts ?? process.env.MONGODB_CONNECT_ATTEMPTS ?? 5);
   const delayMs = Number(options.delayMs ?? process.env.MONGODB_RETRY_DELAY_MS ?? 2000);
   if (!Number.isInteger(attempts) || attempts < 1 || attempts > 100 || !Number.isFinite(delayMs) || delayMs < 0 || delayMs > 60000) {
@@ -31,6 +31,17 @@ async function connectDB(uri = getMongoUri(), options = {}) {
       await new Promise(resolve => setTimeout(resolve, delayMs));
     }
   }
+}
+
+let connectionPromise;
+
+async function connectDB(uri = getMongoUri(), options = {}) {
+  if (mongoose.connection.readyState === 1) return;
+  if (!connectionPromise) {
+    connectionPromise = connectWithRetry(uri, options)
+      .finally(() => { connectionPromise = undefined; });
+  }
+  return connectionPromise;
 }
 module.exports = connectDB;
 module.exports.getMongoUri = getMongoUri;

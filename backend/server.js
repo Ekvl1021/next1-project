@@ -36,6 +36,16 @@ const publicUser = ({ id, username, role }) => ({ id, username, role });
 const asyncRoute = (handler) => (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
 const validText = (value) => typeof value === "string" && value.trim().length > 0;
 
+// Vercel imports this app without running the standalone startup below.
+// Await one shared connection before routes issue database queries.
+if (process.env.VERCEL) {
+  app.use((req, res, next) => {
+    if (!/^\/(?:api(?:\/|$)|auth(?:\/|$)|students|teachers|courses|departments|rooms)/.test(req.path)
+        || req.path.startsWith("/api-docs")) return next();
+    require("./config/db")().then(() => next()).catch(next);
+  });
+}
+
 app.post(["/auth/register", "/api/auth/register"], (_req, res) => {
   res.status(403).json({ message: "Public registration is disabled. Accounts are managed in MongoDB." });
 });
