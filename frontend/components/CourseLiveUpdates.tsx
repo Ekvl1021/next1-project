@@ -10,25 +10,30 @@ export type CourseUpdatedEvent = {
 };
 
 type Props = {
-  courseId: string | number;
+  courseId?: string | number;
+  courseIds?: (string | number)[];
   onUpdate?: (data: CourseUpdatedEvent) => void;
 };
 
-export default function CourseLiveUpdates({ courseId, onUpdate }: Props) {
+export default function CourseLiveUpdates({ courseId, courseIds, onUpdate }: Props) {
   const handleUpdate = useEffectEvent((data: CourseUpdatedEvent) => {
     console.log("Хичээлийн шууд шинэчлэлт:", data);
     onUpdate?.(data);
   });
 
+  const roomKey = JSON.stringify([...new Set((courseIds ?? (courseId === undefined ? [] : [courseId])).map(String))].sort());
+
   useEffect(() => {
-    const id = String(courseId);
-    const url = process.env.NEXT_PUBLIC_SOCKET_URL || process.env.NEXT_PUBLIC_API_URL;
-    if (!url || !/^[A-Za-z0-9_-]{1,100}$/.test(id)) return;
+    const ids = (JSON.parse(roomKey) as string[]).filter(id => /^[A-Za-z0-9_-]{1,100}$/.test(id));
+    const url = process.env.NEXT_PUBLIC_SOCKET_URL || process.env.NEXT_PUBLIC_API_URL || "http://localhost:3002";
+    if (ids.length === 0) return;
 
     const socket = io(url, { transports: ["websocket"] });
-    socket.on("connect", () => socket.emit("joinCourse", id));
+    socket.on("connect", () => {
+      ids.forEach(id => socket.emit("joinCourse", id));
+    });
     socket.on("courseUpdated", (data: CourseUpdatedEvent) => {
-      if (data && String(data.courseId) === id) handleUpdate(data);
+      if (data && ids.includes(String(data.courseId))) handleUpdate(data);
     });
     socket.on("connect_error", (error) => {
       console.warn("Шууд шинэчлэлтэд холбогдож чадсангүй:", error.message);
@@ -37,7 +42,7 @@ export default function CourseLiveUpdates({ courseId, onUpdate }: Props) {
       socket.removeAllListeners();
       socket.disconnect();
     };
-  }, [courseId]);
+  }, [roomKey]);
 
   return null;
 }

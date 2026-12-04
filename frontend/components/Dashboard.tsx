@@ -15,6 +15,7 @@ import ScheduleBoard from "./ScheduleBoard";
 import Gradebook from "./Gradebook";
 import AssessmentManager from "./AssessmentManager";
 import CourseList from "./CourseList";
+import CourseLiveUpdates, { type CourseUpdatedEvent } from "./CourseLiveUpdates";
 import Icon from "./Icon";
 import Modal from "./Modal";
 import EmptyState from "./EmptyState";
@@ -71,7 +72,7 @@ export default function Dashboard({ section: requested = "courses" }: { section?
       setLoaded(true);
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Өгөгдөл татаж чадсангүй."); }
     finally { setRefreshing(false); }
-  }, [canManage, session?.role]);
+  }, [canManage, session]);
   useEffect(() => {
     if (!session) return;
     let active = true;
@@ -132,6 +133,20 @@ export default function Dashboard({ section: requested = "courses" }: { section?
     } catch (cause) { setFormError(cause instanceof Error ? cause.message : "Хадгалж чадсангүй."); }
     finally { setBusy(false); }
   }
+  async function receiveCourseUpdate(event: CourseUpdatedEvent) {
+    try {
+      const latest = await apiRequest<Course[]>("/courses");
+      setCourses(latest);
+      setDialog(current => {
+        if (current?.type !== "detail" || current.course.id !== event.courseId) return current;
+        const course = latest.find(item => item.id === event.courseId);
+        return course ? { type: "detail", course } : null;
+      });
+      setNotice(event.message);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Хичээлийн шинэчлэлтийг татаж чадсангүй.");
+    }
+  }
   if (!ready || !session) return <main className="sg-auth-loading"><span className="sg-spinner" /><p>Сургалтын орчин ачаалж байна…</p></main>;
   const allowed = navigation(session.role).some(link => link.key === section);
   const page = section === "courses" && session.role === "teacher" ? { title: "Миний заадаг хичээлүүд", description: "Танд хуваарилсан хичээлүүд болон сургалтын мэдээлэл." }
@@ -141,6 +156,7 @@ export default function Dashboard({ section: requested = "courses" }: { section?
     : section === "grades" && session.role === "teacher" ? { title: "Дүн оруулах", description: "Өөрийн хичээлийн оюутнуудад үнэлгээ оруулах." } : info[section];
   const dialogTitle = dialog?.type === "course" ? dialog.course ? "Хичээл засах" : "Шинэ хичээл" : dialog?.type === "student" ? "Оюутан бүртгэх" : dialog?.type === "delete" ? "Бичлэг устгах" : dialog?.type === "detail" ? dialog.course.title : "";
   return <div className="sg-workspace">
+    {section === "courses" && loaded && <CourseLiveUpdates courseIds={courses.map(course => course.id)} onUpdate={event => void receiveCourseUpdate(event)} />}
     <Sidebar section={section} open={navOpen} onClose={() => setNavOpen(false)} onSignOut={() => { signOut(); router.replace("/login"); }} />
     <div className="sg-workspace-body">
       <header className="sg-topbar"><div className="sg-topbar-left"><button className="sg-icon-button sg-mobile-menu" onClick={() => setNavOpen(true)} aria-label="Цэс нээх" aria-expanded={navOpen} aria-controls="app-sidebar"><Icon name="menu" /></button><span className="sg-breadcrumb">Миний орчин <span>/</span> <strong>{page.title}</strong></span></div><div className="sg-topbar-user"><span className="sg-role-tag">{session.role === "admin" ? "Админ" : session.role === "teacher" ? "Багш" : "Оюутан"}</span><span className="sg-avatar sg-avatar-light">{session.name.charAt(0).toUpperCase()}</span><strong>{session.name}</strong>{session.role === "student" && <button className="sg-button sg-secondary sg-topbar-signout" onClick={() => { signOut(); router.replace("/login"); }}><Icon name="logout" size={16} /><span>Гарах</span></button>}</div></header>
