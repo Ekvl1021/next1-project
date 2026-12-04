@@ -128,9 +128,23 @@ app.use("/api/course-selections", require("./routes/courseSelectionRoutes"));
 
 const openapiPath = path.join(__dirname, "swagger", "openapi.yaml");
 const swaggerDocument = YAML.load(openapiPath);
+// Use this deployment for Try it out instead of the local development server.
+swaggerDocument.servers = [{ url: "/", description: "Current API deployment" }];
 app.get(["/openapi.yaml", "/api-docs/openapi.yaml"], (_req, res) => res.sendFile(openapiPath));
 app.get("/api-docs/openapi.json", (_req, res) => res.json(swaggerDocument));
-app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerDocument, {
+// Explicit asset routes avoid the Vercel fallback serving HTML for JS/CSS URLs.
+const swaggerAssetDirectory = require("swagger-ui-dist").getAbsoluteFSPath();
+for (const asset of ["swagger-ui.css", "swagger-ui-bundle.js", "swagger-ui-standalone-preset.js", "favicon-16x16.png", "favicon-32x32.png"]) {
+  app.get(`/api-docs/${asset}`, (_req, res) => res.sendFile(path.join(swaggerAssetDirectory, asset)));
+}
+app.get("/api-docs/swagger-ui-init.js", (_req, res) => {
+  res.type("application/javascript").send(`window.onload = function () {
+    window.ui = SwaggerUIBundle({url: '/api-docs/openapi.json', dom_id: '#swagger-ui',
+      presets: [SwaggerUIBundle.presets.apis, SwaggerUIStandalonePreset],
+      layout: 'StandaloneLayout', docExpansion: 'none', filter: true});
+  };`);
+});
+app.use("/api-docs", swaggerUi.setup(swaggerDocument, {
   docExpansion: "none",
   tagsSorter: "alpha",
   operationsSorter: "alpha",
