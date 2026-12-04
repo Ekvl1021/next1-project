@@ -13,3 +13,19 @@ npm run dev
 Шалгалт: `npx tsc --noEmit`, `npm run build`. Vercel Root Directory нь `frontend`; root-ийн shared файлд build хандахыг зөвшөөрнө. MongoDB болон JWT нууц үгийг frontend environment-д нэмэхгүй.
 
 Дэлгэрэнгүй: [төслийн README](../README.md), [backend README](../backend/README.md).
+
+
+## Хичээлийн шууд шинэчлэлт
+
+`components/CourseLiveUpdates.tsx` нь `joinCourse` илгээж, `courseUpdated` хүлээн авна.
+Хичээлийн client component дотор ашиглах жишээ:
+
+```tsx
+<CourseLiveUpdates courseId={course.id} onUpdate={() => reloadCourse()} />
+```
+
+`NEXT_PUBLIC_SOCKET_URL` нь Socket.IO серверийн нийтэд нээлттэй хаяг.
+Vercel-д `https://edura-backend-taupe.vercel.app`, локалд `http://localhost:3002`,
+Docker-д `http://localhost:5001` ашиглана. Өгөөгүй бол `NEXT_PUBLIC_API_URL` ашиглана.
+Тохиргоо өөрчилсний дараа frontend-ээ дахин build/deploy хийнэ.
+Нууц түлхүүр оруулахгүй. Component-ийг хуудсанд байрлуулсны дараа холболт эхэлнэ.

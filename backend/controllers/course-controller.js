@@ -96,7 +96,16 @@ async function updateCourse(req, res) {
   }
   const updated = await Course.findOneAndUpdate({ id }, { $set: updates }, { new: true, runValidators: true });
   if (!updated) return res.status(404).json({ message: "Course not found" });
-  res.json(publicCourse(updated));
+  const io = req.app.get("io");
+  if (io) {
+    // Clients join with the public course id used by the REST API, not MongoDB _id.
+    io.to(`course-${updated.id}`).emit("courseUpdated", {
+      courseId: String(updated.id),
+      title: updated.title,
+      message: "Хичээлийн мэдээлэл шинэчлэгдлээ",
+    });
+  }
+  return res.json(publicCourse(updated));
 }
 
 async function deleteCourse(req, res) {
