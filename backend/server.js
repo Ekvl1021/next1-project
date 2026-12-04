@@ -131,6 +131,7 @@ const swaggerDocument = YAML.load(openapiPath);
 // Use this deployment for Try it out instead of the local development server.
 swaggerDocument.servers = [{ url: "/", description: "Current API deployment" }];
 app.get(["/openapi.yaml", "/api-docs/openapi.yaml"], (_req, res) => res.sendFile(openapiPath));
+app.get("/", (_req, res) => res.redirect(302, "/api-docs/"));
 app.get("/api-docs/openapi.json", (_req, res) => res.json(swaggerDocument));
 // Explicit asset routes avoid the Vercel fallback serving HTML for JS/CSS URLs.
 const swaggerAssets = {
