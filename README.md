@@ -116,15 +116,22 @@ Backend-ийн тестүүд болон шаардлагатай MongoDB эрх
 ## Repository-ийн бүтэц ба Vercel
 
 ```text
-my-app/
-├── backend/           # Express + MongoDB REST API
-├── frontend/          # Next.js: app, components, lib, package.json
-├── shared/            # Хоёр талын ашигладаг хичээлийн парын цаг
-├── backend-legacy/    # Өмнөх JSON backend, архив
-├── docker/            # Compose MongoDB init
-├── compose.yaml
-└── README.md
+university-course-management/
+├── backend/
+│   ├── server.js
+│   ├── routes/
+│   ├── controllers/
+│   ├── models/
+│   ├── middlewares/
+│   └── package.json
+├── frontend/
+│   ├── app/
+│   ├── components/
+│   └── package.json
+└── .gitignore
 ```
+
+Энэ нь төслийн үндсэн бүтцийг хялбарчилж харуулсан зураглал. Одоогийн repository-ийн нэр `next1-project`; middleware хавтасны бодит нэр нь `middlewares/`. Нэмэлт `shared/`, `docker/`, `backend-legacy/` хавтас болон `compose.yaml` файл мөн бий.
 
 Git repository-ийн үндэс `my-app/` хэвээр; frontend болон backend тус бүр өөрийн package.json, node_modules, environment файлтай. Vercel дээр **Root Directory: frontend**, Framework: Next.js, Build: `npm run build`. `frontend/lib/class-periods.ts` нь root-ийн `shared/` ашигладаг тул Vercel-ийн Root Directory тохиргооны **Include source files outside of the Root Directory in the Build Step** сонголтыг идэвхжүүлнэ. API_URL/NEXT_PUBLIC_API_URL нь онлайн HTTPS backend хаяг байна; localhost-ийг нийтэд deploy хийх API хаяг болгож ашиглахгүй.
 
