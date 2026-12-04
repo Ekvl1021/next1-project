@@ -131,3 +131,4 @@ Git repository-ийн үндэс `my-app/` хэвээр; frontend болон bac
 Docker build болон Compose-ийг repository-ийн үндэс `my-app/` дотроос ажиллуулна. Заавар: [backend README](backend/README.md#docker-оор-api-ажиллуулах). Frontend тусдаа локал 3001, backend локал 3002, ганц Docker backend 5000, Compose backend 5001 порттой.
 
 Production deployment бэлтгэл, CORS origin болон HTTPS API гаргах дараалал: [backend deployment төлөвлөгөө](backend/README.md#https-public-api-гаргах-төлөвлөгөө). Public API болон production domain одоогоор үүсгээгүй.
+aaaaa
