@@ -29,3 +29,18 @@
 .assessment-responses form { margin-top: 16px; }
 @media(max-width: 600px) { .assessment-list, .assessment-form { padding: 0 12px 16px; } .assessment-card { padding: 14px; } }
 .assessment-form textarea, .assessment-responses textarea { width: 100%; padding: 12px 14px; border: 1px solid #dbe2e8; border-radius: 10px; font: inherit; resize: vertical; background: #fff; color: #253447; }
+
+/* Course assistant layout shared across portal navigation. */
+.course-assistant{padding:24px;max-width:960px}.course-assistant h2{margin:0 0 12px}.course-assistant>p{color:#65657a;line-height:1.7}.course-assistant-form{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:24px}.course-assistant-form label{display:grid;gap:8px;font-size:14px;font-weight:600;min-width:0}.course-assistant-form select,.course-assistant-form textarea{width:100%;box-sizing:border-box;padding:12px;border:1px solid #dcdce8;border-radius:10px;background:#fff;font:inherit;color:#303046}.course-assistant-form textarea{resize:vertical;font-weight:400}.course-assistant-wide,.course-assistant-actions{grid-column:1/-1}.course-assistant-actions{display:flex;align-items:center;justify-content:space-between;gap:16px}.course-assistant-actions small,.course-assistant-answer small{color:#65657a}.course-assistant-answer{margin-top:24px;border-top:1px solid #e7e7f0;padding-top:20px}.course-assistant-answer>div{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8;margin-bottom:16px}.course-assistant-form :disabled{opacity:.6;cursor:default}@media(max-width:640px){.course-assistant-form{grid-template-columns:1fr}.course-assistant{padding:18px}}
+
+.sg-panel.course-assistant{padding:28px;width:100%;max-width:none;min-width:0}
+.course-assistant h2{font-size:21px;line-height:1.4}
+.course-assistant>p{font-size:14px;max-width:760px;margin:0;line-height:1.7;color:#74809b}
+.course-assistant-form{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin-top:26px}
+.course-assistant-form label{display:flex;flex-direction:column;align-items:stretch;line-height:1.5;color:#354163}
+.course-assistant-form select,.course-assistant-form textarea{display:block;max-width:100%;padding:12px 14px;border-color:#dce2f1;color:#354163}
+.course-assistant-form select{min-height:46px}
+.course-assistant-form textarea{min-height:160px;line-height:1.7}
+.course-assistant-form :focus-visible{outline:3px solid #e1e5fb;outline-offset:2px}
+.course-assistant-actions button{min-width:120px}
+@media(max-width:760px){.sg-panel.course-assistant{padding:20px}.course-assistant-form{grid-template-columns:minmax(0,1fr)}}

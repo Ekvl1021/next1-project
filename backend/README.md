@@ -320,7 +320,7 @@ Jest дотор MongoDB driver runtime илрүүлэлтийн нийцлийг
 ## Лаборатори D: AI туслах
 
 Сайтын `/assistant` хэсэг нь authenticated `POST /api/ai/ask` endpoint ашиглана.
-Body: `{ "courseId": "42", "task": "summary", "message": "Мэдээллийг хураангуйл" }`.
+Body: `{ "courseId": "42", "task": "summary", "question": "Мэдээллийг хураангуйл" }`.
 Task: `question`, `summary`, `description`, `objectives`, `ideas`.
 `ideas` нь багш/админд зориулагдсан. Багш зөвхөн өөрийн хичээлийн context ашиглана.
 
@@ -339,7 +339,7 @@ CORS_ORIGINS=https://next1-project.vercel.app
 Тохиргоо шинэчилсний дараа локал backend restart эсвэл Vercel redeploy хийнэ.
 
 Service нь OpenAI Responses API ашиглана, 20 секунд timeout, автомат retry-гүй,
-хязгаартай output болон `store: false` тохиргоотой. Зөвхөн сонгосон хичээлийн
+асуулт 2000 тэмдэгт, output 500 token хүртэл болон `store: false` тохиргоотой. Зөвхөн сонгосон хичээлийн
 нийтэд харуулах талбарууд дамжина; оюутны дүн, нууц үг, хэрэглэгчийн бүртгэл дамжуулахгүй.
 AI-д database write tool эсвэл controller ажиллуулах боломж өгөөгүй.
 AI-ийн текстийг UI plain text хэлбэрээр харуулна. Хариуг database-д автоматаар хадгалахгүй.
@@ -347,3 +347,9 @@ AI-ийн текстийг UI plain text хэлбэрээр харуулна. Х
 `services/aiService.test.js` нь provider-ийг mock хийж auth, validation, эрх,
 тохиргоо дутуу, timeout/quota, алдаанд түлхүүр задрахгүй байхыг шалгана.
 `npm test` нь жинхэнэ OpenAI хүсэлт явуулахгүй, төлбөр үүсгэхгүй.
+
+Нэг хэрэглэгч нэг минутанд 5 хүсэлт илгээнэ; хэтэрвэл 429 болон `Retry-After` буцаана.
+Энэ лабораторийн limiter процессын санах ойд ажиллана. Олон Vercel instance-ийн
+нийт квотод Redis зэрэг shared atomic store шаардлагатай.
+Хариуны `usage` нь input/output/total token тоог агуулна. Log-д зөвхөн хэрэглэгчийн id,
+model болон token тоог бүртгэнэ; асуулт, API key бичихгүй.

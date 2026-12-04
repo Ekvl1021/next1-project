@@ -5,9 +5,20 @@ const tasks = Object.freeze({
   objectives: "Сургалтын зорилгын эхний хувилбар санал болго. Санал гэдгийг тодорхой тэмдэглэ.",
   ideas: "Багшид хичээлийн агуулга болон даалгаврын санаа санал болго. Албан ёсны агуулга гэж бүү танилцуул.",
 });
+async function askAI(aiClient, question) {
+  if (typeof question !== "string" || !question.trim()) throw new Error("Асуулт хоосон байна");
+  if (question.length > 2000) throw new Error("Асуулт хэт урт байна");
+  return aiClient.answer(question.trim());
+}
+function tokenUsage(usage) {
+  if (!usage) return null;
+  return Object.fromEntries(["input_tokens", "output_tokens", "total_tokens"]
+    .filter(key => Number.isSafeInteger(usage[key]) && usage[key] >= 0)
+    .map(key => [key, usage[key]]));
+}
 async function askCourseAssistant({ client, model, task, message, course }) {
   if (!Object.hasOwn(tasks, task)) throw new Error("Unsupported AI task");
-  const response = await client.responses.create({
+  const response = await askAI({ answer: question => client.responses.create({
     model,
     instructions: [
       "Та EDURA сургалтын туслах. Монгол хэлээр ойлгомжтой хариул.",
@@ -16,16 +27,16 @@ async function askCourseAssistant({ client, model, task, message, course }) {
       "Database, бүртгэл, дүн, хуваарийг өөрчлөх эрхгүй. Өөрчлөлт хийсэн гэж бүү мэдэгд.",
       tasks[task],
     ].join("\n"),
-    input: JSON.stringify({ course, question: message }),
-    max_output_tokens: 900,
+    input: JSON.stringify({ course, question }),
+    max_output_tokens: 500,
     store: false,
-  });
+  }) }, message);
   const answer = response.output_text?.trim();
   if (!answer || response.status === "incomplete") {
     const error = new Error("AI хариулт бүрэн ирсэнгүй. Асуултаа богиносгож дахин оролдоно уу.");
     error.status = 502;
     throw error;
   }
-  return answer;
+  return { answer, usage: tokenUsage(response.usage) };
 }
-module.exports = { askCourseAssistant, tasks };
+module.exports = { askAI, askCourseAssistant, tasks };

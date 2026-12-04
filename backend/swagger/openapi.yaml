@@ -2369,7 +2369,7 @@ paths:
           application/json:
             schema:
               type: object
-              required: [courseId, message]
+              required: [courseId, question]
               properties:
                 courseId:
                   type: string
@@ -2378,10 +2378,10 @@ paths:
                   type: string
                   enum: [question, summary, description, objectives, ideas]
                   default: question
-                message:
+                question:
                   type: string
                   minLength: 1
-                  maxLength: 4000
+                  maxLength: 2000
       responses:
         '200':
           description: 'AI хариулт'
@@ -2392,6 +2392,16 @@ paths:
                 properties:
                   answer:
                     type: string
+                  usage:
+                    type: object
+                    nullable: true
+                    properties:
+                      input_tokens:
+                        type: integer
+                      output_tokens:
+                        type: integer
+                      total_tokens:
+                        type: integer
                   courseId:
                     type: string
                   task:
