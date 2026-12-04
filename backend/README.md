@@ -246,3 +246,24 @@ Controller дотроос `req.app.get("io").to(`course-${courseId}`).emit("cour
 
 Vercel-д HTTP серверийг export хийдэг. Клиент `transports: ["websocket"]` ашиглана;
 дахин холбогдоход `joinCourse`-ийг дахин илгээнэ. Олон серверийн хооронд өрөөний мэдэгдэл дамжуулахад shared adapter шаардлагатай.
+
+
+## Лаборатори B: Unit Testing ба Mocking
+
+`services/courseService.js` доторх `registerStudent(repository, courseId, studentId)`
+нь MongoDB болон сервер импортлохгүй; repository-г параметрээр авна.
+`services/courseService.test.js` нь `jest.fn()` ашиглан repository-ийн хариуг дуурайлгана.
+Энэ нь тусдаа unit жишээ бөгөөд одоогийн хичээл сонголтын зөвшөөрлийн API-г өөрчлөхгүй.
+
+Backend хавтаснаас:
+
+```bash
+npm test
+npm run test:coverage
+npm run test:watch
+```
+
+Jest тохиргоо нь `services/**/*.test.js` тестүүдийг ажиллуулна.
+Өмнөх `node:test` тестүүдийг `npm run test:node`-оор тусад нь ажиллуулна (MongoDB шаардлагатай).
+
+Unit жишээний repository нь `findById()`-аар `{ id, status, students: [studentId, ...] }` буцаана. Service нь `students` жагсаалтаар давхар бүртгэлийг шалгана. Бодит repository хэрэгжүүлэхдээ зэрэг ирэх хүсэлтүүдийн давхардлыг database-ийн unique constraint эсвэл atomic update-аар мөн хамгаална.
