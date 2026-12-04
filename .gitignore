@@ -56,3 +56,5 @@ next-env.d.ts
 
 # Test coverage output
 **/coverage/
+
+!backend/.env.test.example

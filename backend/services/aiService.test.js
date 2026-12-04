@@ -1,0 +1,78 @@
+const express = require("express");
+const request = require("supertest");
+const jwt = require("jsonwebtoken");
+const { createAiRouter } = require("../routes/aiRoutes");
+const { askCourseAssistant } = require("./aiService");
+process.env.JWT_SECRET = "ai-unit-test-secret-at-least-thirty-two-characters";
+const bearer = role => `Bearer ${jwt.sign({ sub: "1", username: role, role }, process.env.JWT_SECRET)}`;
+let app, findCourse, makeClient, create, getConfig;
+beforeEach(() => {
+  create = jest.fn().mockResolvedValue({ status: "completed", output_text: "Хичээлийн товч хураангуй." });
+  findCourse = jest.fn().mockResolvedValue({ id: 42, title: "Веб систем", teacher: "teacher", credits: 3 });
+  makeClient = jest.fn().mockReturnValue({ responses: { create } });
+  getConfig = jest.fn().mockReturnValue({ key: "test-private-key", model: "test-model" });
+  app = express(); app.use(express.json()); app.use("/api/ai", createAiRouter({ findCourse, makeClient, getConfig }));
+});
+const send = (role = "admin", body = { courseId: "42", task: "summary", message: "Хураангуйлна уу" }) =>
+  request(app).post("/api/ai/ask").set("Authorization", bearer(role)).send(body);
+
+test("AI route нэвтрэлт шаарддаг", async () => {
+  expect((await request(app).post("/api/ai/ask").send({})).status).toBe(401);
+  expect(makeClient).not.toHaveBeenCalled();
+});
+test("Хичээлийн context-оор AI хариулт авна; key хариунд орохгүй", async () => {
+  const response = await send(); expect(response.status).toBe(200);
+  expect(response.body).toEqual({ answer: "Хичээлийн товч хураангуй.", courseId: "42", task: "summary" });
+  expect(findCourse).toHaveBeenCalledWith(42);
+  expect(JSON.stringify(response.body)).not.toContain("test-private-key");
+  const input = create.mock.calls[0][0];
+  expect(input).toMatchObject({ model: "test-model", store: false, max_output_tokens: 900 });
+  expect(input).not.toHaveProperty("tools");
+  expect(JSON.parse(input.input).course.title).toBe("Веб систем");
+});
+test.each([
+  { courseId: "bad", message: "Асуулт" },
+  { courseId: "42", message: " " },
+  { courseId: "42", message: "x".repeat(4001) },
+  { courseId: "42", message: "Асуулт", task: "deleteCourse" },
+  { courseId: "42", message: "Асуулт", task: "toString" },
+])("Буруу оролтыг API дуудахаас өмнө хориглоно", async body => {
+  expect((await send("admin", body)).status).toBe(400);
+  expect(create).not.toHaveBeenCalled();
+});
+test("Түлхүүр/model байхгүй бол 503; provider дуудахгүй", async () => {
+  getConfig.mockReturnValue({}); expect((await send()).status).toBe(503);
+  expect(makeClient).not.toHaveBeenCalled();
+});
+test("Хичээл олдоогүй бол 404", async () => {
+  findCourse.mockResolvedValue(null); expect((await send()).status).toBe(404);
+  expect(create).not.toHaveBeenCalled();
+});
+test("Багш бусдын хичээлийн context ашиглахгүй", async () => {
+  findCourse.mockResolvedValue({ id: 42, title: "Хичээл", teacher: "other-teacher" });
+  expect((await send("teacher")).status).toBe(403); expect(create).not.toHaveBeenCalled();
+});
+test("Оюутанд багшийн даалгаврын санаа үүсгэх эрх өгөхгүй", async () => {
+  expect((await send("student", { courseId: "42", task: "ideas", message: "Санаа өг" })).status).toBe(403);
+  expect(create).not.toHaveBeenCalled();
+});
+test.each([[429, 429], [401, 502], [500, 502]])("Provider-ийн алдаа (%s) түлхүүр эсвэл дотоод текст задруулахгүй", async (upstream, status) => {
+  create.mockRejectedValue(Object.assign(new Error("test-private-key sensitive provider message"), { status: upstream }));
+  const response = await send(); expect(response.status).toBe(status);
+  expect(JSON.stringify(response.body)).not.toContain("test-private-key");
+  expect(JSON.stringify(response.body)).not.toContain("sensitive provider message");
+});
+test("Provider timeout-д 504", async () => {
+  create.mockRejectedValue(Object.assign(new Error("timeout"), { name: "APIConnectionTimeoutError" }));
+  expect((await send()).status).toBe(504);
+});
+test("Хоосон эсвэл тасарсан хариуг амжилттай гэж үзэхгүй", async () => {
+  create.mockResolvedValue({ status: "incomplete", output_text: "Дутуу" });
+  expect((await send()).status).toBe(502);
+  create.mockResolvedValue({ output_text: " " }); expect((await send()).status).toBe(502);
+});
+test("Бүх task-д зөвхөн Responses API ашиглана; database write хэрэгсэлгүй", async () => {
+  const client = { responses: { create } };
+  await askCourseAssistant({ client, model: "test-model", task: "objectives", message: "Зорилго", course: { id: 42 } });
+  expect(create.mock.calls[0][0].instructions).toContain("Database, бүртгэл, дүн, хуваарийг өөрчлөх эрхгүй");
+});

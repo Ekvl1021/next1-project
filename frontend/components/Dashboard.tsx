@@ -15,6 +15,7 @@ import ScheduleBoard from "./ScheduleBoard";
 import Gradebook from "./Gradebook";
 import AssessmentManager from "./AssessmentManager";
 import CourseList from "./CourseList";
+import CourseAssistant from "./CourseAssistant";
 import CourseLiveUpdates, { type CourseUpdatedEvent } from "./CourseLiveUpdates";
 import Icon from "./Icon";
 import Modal from "./Modal";
@@ -24,6 +25,7 @@ const Attendance = dynamic(() => import("./AttendanceManager"), { loading: () =>
 const CourseSelection = dynamic(() => import("./CourseSelectionManager"), { loading: () => <p className="sg-loading" role="status">Хичээл сонголт ачаалж байна…</p> });
 type Dialog = { type: "course"; course?: Course } | { type: "student" } | { type: "detail"; course: Course } | { type: "delete"; kind: "course" | "student"; id: string; title: string } | null;
 const info = {
+  assistant: { title: "AI туслах", description: "Сургалтын мэдээлэлд тулгуурласан асуулт, тайлбар, агуулгын санаа." },
   assignments: { title: "Даалгавар", description: "Хичээлийн даалгавар, материал болон илгээсэн хариу." },
   exams: { title: "Шалгалт", description: "Шалгалтын заавар, хугацаа болон хариу илгээх хэсэг." },
   overview: { title: "Нүүр хуудас", description: "Таны сургалтын мэдээлэл, хүсэлт, суралцах ахиц." },
@@ -165,6 +167,7 @@ export default function Dashboard({ section: requested = "courses" }: { section?
       {error && <div className="sg-error" role="alert">{error}<button onClick={() => void load()}>Дахин оролдох</button></div>}
       {!allowed ? <EmptyState title="Энэ хэсэгт хандах эрхгүй" text="Өөрийн сургалтын орчны цэсээс тохирох хэсгийг сонгоно уу." />
         : section === "overview" ? <AcademicHome courses={courses} students={students} />
+        : section === "assistant" ? <CourseAssistant courses={courses} canSuggestAssignments={canManage} />
         : section === "teachers" ? <TeacherDirectory />
         : section === "planner" ? <Curriculum courses={courses} />
         : section === "assignments" || section === "exams" ? <AssessmentManager key={`${session.name}-${section}`} kind={section === "exams" ? "exam" : "assignment"} />

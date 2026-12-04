@@ -2357,3 +2357,58 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+
+  /api/ai/ask:
+    post:
+      tags: [AI туслах]
+      summary: 'Хичээлийн мэдээлэлд тулгуурласан AI тусламж авах'
+      description: 'Database өөрчлөхгүй. ideas үйлдлийг зөвхөн багш болон админ ашиглана.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [courseId, message]
+              properties:
+                courseId:
+                  type: string
+                  pattern: '^[1-9]\d*$'
+                task:
+                  type: string
+                  enum: [question, summary, description, objectives, ideas]
+                  default: question
+                message:
+                  type: string
+                  minLength: 1
+                  maxLength: 4000
+      responses:
+        '200':
+          description: 'AI хариулт'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  answer:
+                    type: string
+                  courseId:
+                    type: string
+                  task:
+                    type: string
+        '400':
+          description: 'Оролт буруу'
+        '401':
+          description: 'Нэвтрэх шаардлагатай'
+        '403':
+          description: 'Хандах эрхгүй'
+        '404':
+          description: 'Хичээл олдсонгүй'
+        '429':
+          description: 'AI хүсэлтийн хязгаар'
+        '502':
+          description: 'AI үйлчилгээний алдаа'
+        '503':
+          description: 'AI тохиргоо хийгдээгүй'
+        '504':
+          description: 'AI хариу хүлээх хугацаа дууссан'

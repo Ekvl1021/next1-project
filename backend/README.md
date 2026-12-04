@@ -267,3 +267,83 @@ Jest тохиргоо нь `services/**/*.test.js` тестүүдийг ажил
 Өмнөх `node:test` тестүүдийг `npm run test:node`-оор тусад нь ажиллуулна (MongoDB шаардлагатай).
 
 Unit жишээний repository нь `findById()`-аар `{ id, status, students: [studentId, ...] }` буцаана. Service нь `students` жагсаалтаар давхар бүртгэлийг шалгана. Бодит repository хэрэгжүүлэхдээ зэрэг ирэх хүсэлтүүдийн давхардлыг database-ийн unique constraint эсвэл atomic update-аар мөн хамгаална.
+
+
+## Лаборатори C: Integration ба real-time тест
+
+`app.js` нь Express app болон HTTP/Socket.IO серверийг тохируулж экспортлоно;
+импортлоход listen эсвэл database холболт хийхгүй. `server.js` нь хэвийн startup,
+MongoDB холболт болон `server.listen()`-ийг хариуцна. Vercel HTTP server export хэвээр.
+
+### Автоматаар тусдаа түр MongoDB асааж шалгах
+
+Backend хавтаснаас:
+
+```bash
+npm run test:integration:local
+```
+
+Runner нь сул порт, түр data directory ашиглан локал `mongod` ажиллуулна.
+`university_test` санг seed хийгээд Supertest болон жинхэнэ Socket.IO клиентүүдээр
+шалгана. Төгсөхөд client/server, MongoDB процессуудыг хааж түр хавтсыг устгана.
+`mongod` нь PATH-д байх эсвэл `MONGOD_BINARY`-аар executable зам өгсөн байна.
+Энэ компьютерийн `.local-tools/bin/mongod`-ийг мөн автоматаар олно.
+
+### Өөрийн локал тестийн MongoDB ашиглах
+
+```bash
+cp .env.test.example .env.test
+# .env.test дотор MONGODB_TEST_URI-г локал тестийн серверийн порттой тааруулна.
+npm run test:integration
+```
+
+Зөвхөн loopback хаягтай, `university_test` нэртэй database зөвшөөрнө.
+Production `universityDb`, Atlas URI болон гаднын hostname-ийг холбогдохоос өмнө
+хориглоно. `.env.test` Git-д орохгүй. Энэ сангийн Course/User/CourseSelection
+тестийн өгөгдлийг тест бүрийн өмнө болон эцэст цэвэрлэнэ; хувийн дата бүү хадгал.
+
+Шалгалтууд:
+
+- JWT-тай хичээлийн жагсаалт, login, буруу/хугацаа дууссан token.
+- PATCH → бодит MongoDB хадгалалт → дараагийн GET.
+- Validation болон student эрхийн хязгаарлалт.
+- Socket холболт, joinCourse, ижил room-ийн хоёр клиент, өөр room-ийн тусгаарлалт.
+- Алдаатай update event үүсгэхгүй; disconnect хийсний дараа room/connection үлдэхгүй.
+- `/api/course-selections` руу нэг оюутны зэрэгцээ 10 хүсэлт: нэг document, нэг ID.
+  API давтагдсан хүсэлтэд нэг ижил сонголтыг 201-ээр буцаадаг. Compound unique index
+  (`studentId`, `courseId`) бодитоор давхар insert-ийг MongoDB 11000 алдаагаар хориглоно.
+
+Jest дотор MongoDB driver runtime илрүүлэлтийн нийцлийг `runtimeAdapters.os`-оор
+тохируулсан: https://jira.mongodb.org/browse/NODE-7832 . Энэ нь database mock биш.
+
+
+## Лаборатори D: AI туслах
+
+Сайтын `/assistant` хэсэг нь authenticated `POST /api/ai/ask` endpoint ашиглана.
+Body: `{ "courseId": "42", "task": "summary", "message": "Мэдээллийг хураангуйл" }`.
+Task: `question`, `summary`, `description`, `objectives`, `ideas`.
+`ideas` нь багш/админд зориулагдсан. Багш зөвхөн өөрийн хичээлийн context ашиглана.
+
+Backend-ийн `.env` эсвэл Vercel → edura-backend → Environment Variables:
+
+```dotenv
+OPENAI_API_KEY=өөрийн-түлхүүр
+OPENAI_MODEL=өөрийн-ашиглах-боломжтой-model-id
+CORS_ORIGINS=https://next1-project.vercel.app
+```
+
+Локал frontend 3001 тул `CORS_ORIGINS=http://localhost:3001` ашиглана.
+`FRONTEND_URL` нь CORS-ийн нэмэлт alias; `CORS_ORIGINS` байвал түүнийг түрүүлж ашиглана.
+Түлхүүр/model-ийг жишээ утгаар нь бүү үлдээ. `.env` Git-д орохгүй;
+`NEXT_PUBLIC_OPENAI_API_KEY` үүсгэхгүй. API key нь frontend рүү очихгүй.
+Тохиргоо шинэчилсний дараа локал backend restart эсвэл Vercel redeploy хийнэ.
+
+Service нь OpenAI Responses API ашиглана, 20 секунд timeout, автомат retry-гүй,
+хязгаартай output болон `store: false` тохиргоотой. Зөвхөн сонгосон хичээлийн
+нийтэд харуулах талбарууд дамжина; оюутны дүн, нууц үг, хэрэглэгчийн бүртгэл дамжуулахгүй.
+AI-д database write tool эсвэл controller ажиллуулах боломж өгөөгүй.
+AI-ийн текстийг UI plain text хэлбэрээр харуулна. Хариуг database-д автоматаар хадгалахгүй.
+
+`services/aiService.test.js` нь provider-ийг mock хийж auth, validation, эрх,
+тохиргоо дутуу, timeout/quota, алдаанд түлхүүр задрахгүй байхыг шалгана.
+`npm test` нь жинхэнэ OpenAI хүсэлт явуулахгүй, төлбөр үүсгэхгүй.
