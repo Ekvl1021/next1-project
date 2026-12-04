@@ -133,9 +133,15 @@ swaggerDocument.servers = [{ url: "/", description: "Current API deployment" }];
 app.get(["/openapi.yaml", "/api-docs/openapi.yaml"], (_req, res) => res.sendFile(openapiPath));
 app.get("/api-docs/openapi.json", (_req, res) => res.json(swaggerDocument));
 // Explicit asset routes avoid the Vercel fallback serving HTML for JS/CSS URLs.
-const swaggerAssetDirectory = require("swagger-ui-dist").getAbsoluteFSPath();
-for (const asset of ["swagger-ui.css", "swagger-ui-bundle.js", "swagger-ui-standalone-preset.js", "favicon-16x16.png", "favicon-32x32.png"]) {
-  app.get(`/api-docs/${asset}`, (_req, res) => res.sendFile(path.join(swaggerAssetDirectory, asset)));
+const swaggerAssets = {
+  "swagger-ui.css": require.resolve("swagger-ui-dist/swagger-ui.css"),
+  "swagger-ui-bundle.js": require.resolve("swagger-ui-dist/swagger-ui-bundle.js"),
+  "swagger-ui-standalone-preset.js": require.resolve("swagger-ui-dist/swagger-ui-standalone-preset.js"),
+  "favicon-16x16.png": require.resolve("swagger-ui-dist/favicon-16x16.png"),
+  "favicon-32x32.png": require.resolve("swagger-ui-dist/favicon-32x32.png"),
+};
+for (const [asset, assetPath] of Object.entries(swaggerAssets)) {
+  app.get(`/api-docs/${asset}`, (_req, res) => res.sendFile(assetPath));
 }
 app.get("/api-docs/swagger-ui-init.js", (_req, res) => {
   res.type("application/javascript").send(`window.onload = function () {
