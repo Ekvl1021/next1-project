@@ -1,6 +1,6 @@
 # EDURA backend — Express ба MongoDB
 
-Одоогийн frontend-ийн backend. Student, Course, Teacher, Room, Department болон сургалтын бусад мэдээллийг Mongoose/MongoDB-оос уншиж хадгална. `../backend-legacy/` нь өмнөх JSON хувилбар.
+Одоогийн frontend-ийн backend. Student, Course, Teacher, Room, Department болон сургалтын бусад мэдээллийг Mongoose/MongoDB-оос уншиж хадгална. Өмнөх JSON хувилбар нь үндсэн төслөөс тусдаа нөөцөд хадгалагдсан.
 
 ## Холболт ба ажиллуулах
 
@@ -234,3 +234,4 @@ Express `0.0.0.0` дээр listen хийнэ. Compose MongoDB-ийн authenticat
 7. Public HTTPS Swagger, login, JWT-тай Student API, allowed/disallowed CORS origin, оюутны файл upload/download болон дахин асаахад хадгалалт хэвээр байгааг шалгана. Эдгээр шалгалт дуусахаас өмнө deployment бэлэн гэж үзэхгүй.
 
 Atlas холболтын шаардлага: https://www.mongodb.com/docs/atlas/driver-connection/ . Production CORS origin-ийг бодитоор зөвшөөрөхөд frontend-ийн яг URL хэрэгтэй; одоогийн локал CORS зөвшөөрлийг жишээ domain-аар солихгүй.
+uuuuuuuu

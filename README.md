@@ -1,6 +1,6 @@
 # EDURA сургалтын систем
 
-Next.js frontend, Express API болон MongoDB ашигладаг сургалтын жишээ систем. Одоогийн backend нь `backend/`; `backend-legacy/` нь лабораторийн өмнөх JSON хувилбар.
+Next.js frontend, Express API болон MongoDB ашигладаг сургалтын жишээ систем. Одоогийн backend нь `backend/`; Өмнөх JSON backend болон давхардсан хуулбаруудыг үндсэн төслөөс тусад нь нөөцөлсөн.
 
 ## Хаягууд
 
@@ -62,7 +62,6 @@ Backend-ийн тохиргоог `backend/.env.example`-ээс эхлүүлнэ
 | `frontend/public/` | Статик зураг |
 | `shared/` | Хичээлийн парын цаг |
 | `backend/` | Одоогийн Express/MongoDB backend |
-| `backend-legacy/` | Өмнөх JSON backend; одоогийн frontend ашиглахгүй |
 | `frontend/reports/` | Өмнөх лабораторийн хэмжилт, тайлан |
 
 ## Дүрүүд ба боломжууд
@@ -116,7 +115,7 @@ Backend-ийн тестүүд болон шаардлагатай MongoDB эрх
 ## Repository-ийн бүтэц ба Vercel
 
 ```text
-university-course-management/
+my-app/
 ├── backend/
 │   ├── server.js
 │   ├── routes/
@@ -131,11 +130,17 @@ university-course-management/
 └── .gitignore
 ```
 
-Энэ нь төслийн үндсэн бүтцийг хялбарчилж харуулсан зураглал. Одоогийн repository-ийн нэр `next1-project`; middleware хавтасны бодит нэр нь `middlewares/`. Нэмэлт `shared/`, `docker/`, `backend-legacy/` хавтас болон `compose.yaml` файл мөн бий.
+Энэ нь төслийн үндсэн бүтцийг хялбарчилж харуулсан зураглал. Одоогийн repository-ийн нэр `next1-project`; middleware хавтасны бодит нэр нь `middlewares/`. Нэмэлт `shared/`, `docker/` хавтас болон `compose.yaml` файл мөн бий.
 
 Git repository-ийн үндэс `my-app/` хэвээр; frontend болон backend тус бүр өөрийн package.json, node_modules, environment файлтай. Vercel дээр **Root Directory: frontend**, Framework: Next.js, Build: `npm run build`. `frontend/lib/class-periods.ts` нь root-ийн `shared/` ашигладаг тул Vercel-ийн Root Directory тохиргооны **Include source files outside of the Root Directory in the Build Step** сонголтыг идэвхжүүлнэ. API_URL/NEXT_PUBLIC_API_URL нь онлайн HTTPS backend хаяг байна; localhost-ийг нийтэд deploy хийх API хаяг болгож ашиглахгүй.
 
 Docker build болон Compose-ийг repository-ийн үндэс `my-app/` дотроос ажиллуулна. Заавар: [backend README](backend/README.md#docker-оор-api-ажиллуулах). Frontend тусдаа локал 3001, backend локал 3002, ганц Docker backend 5000, Compose backend 5001 порттой.
 
-Production deployment бэлтгэл, CORS origin болон HTTPS API гаргах дараалал: [backend deployment төлөвлөгөө](backend/README.md#https-public-api-гаргах-төлөвлөгөө). Public API болон production domain одоогоор үүсгээгүй.
+Production deployment бэлтгэл, CORS origin болон HTTPS API гаргах дараалал: [backend deployment төлөвлөгөө](backend/README.md#https-public-api-гаргах-төлөвлөгөө). Frontend: https://next1-project.vercel.app · Backend: https://edura-backend-taupe.vercel.app · Swagger: https://edura-backend-taupe.vercel.app/api-docs/.
 aaaadoooo
+
+## Нэг үндсэн төсөл
+
+Код засах, Git команд, Docker Compose ажиллуулах үндсэн хавтас: `/Users/macbookair/Documents/NEXT_1/my-app`. Дотор нь нэг `backend/`, нэг `frontend/` байна. GitHub repository-ийн нэр `next1-project` хэвээр.
+
+Лаборатори №9: Git, GitHub, Docker болон deployment туршсан.

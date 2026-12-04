@@ -1,0 +1,11 @@
+**/node_modules
+**/.env
+**/.env.*
+.git
+**/*.log
+**/.next*
+**/dist
+**/coverage
+**/reports
+**/exports
+.DS_Store
