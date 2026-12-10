@@ -2,7 +2,7 @@ const express = require("express");
 const OpenAI = require("openai");
 const Course = require("../models/Course");
 const { authenticateToken } = require("../middlewares/auth");
-const { askCourseAssistant, tasks } = require("../services/aiService");
+const { askCourseAssistant, tasks, staffOnlyTasks } = require("../services/aiService");
 const { createAiRateLimiter } = require("../services/aiRateLimiter");
 const { authorizeRoles } = require("../middlewares/authorize");
 
@@ -21,8 +21,11 @@ function createAiRouter({ findCourse, makeClient, getConfig, consume = createAiR
         || typeof message !== "string" || !message.trim() || message.length > 2000) {
       return res.status(400).json({ message: "Хичээл, үйлдэл болон 1–2000 тэмдэгттэй асуулт оруулна уу." });
     }
-    if (task === "ideas" && !["admin", "teacher"].includes(req.user.role)) {
-      return res.status(403).json({ message: "Даалгаврын санааг багш болон админ ашиглана." });
+    if (staffOnlyTasks.has(task) && !["admin", "teacher"].includes(req.user.role)) {
+      const message = task === "lessonPlan"
+        ? "Хичээлийн төлөвлөгөөг багш болон админ ашиглана."
+        : "Даалгаврын санааг багш болон админ ашиглана.";
+      return res.status(403).json({ message });
     }
     const { key, model } = config();
     if (!key?.trim() || !model?.trim()) {
@@ -40,7 +43,7 @@ function createAiRouter({ findCourse, makeClient, getConfig, consume = createAiR
         .json({ message: "Нэг минутанд 5 хүртэл AI хүсэлт илгээнэ. Түр хүлээгээд дахин оролдоно уу." });
     }
     try {
-      const { answer, usage } = await askCourseAssistant({ client: clientFactory(key), model, task, message: message.trim(), course });
+      const { answer, usage } = await askCourseAssistant({ client: clientFactory(key), model, task, message: message.trim(), course, role: req.user.role });
       if (usage) recordUsage({ userId: req.user.id, model, ...usage });
       return res.json({ answer, usage, courseId, task });
     } catch (error) {

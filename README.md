@@ -144,3 +144,9 @@ aaaadoooo
 Код засах, Git команд, Docker Compose ажиллуулах үндсэн хавтас: `/Users/macbookair/Documents/NEXT_1/my-app`. Дотор нь нэг `backend/`, нэг `frontend/` байна. GitHub repository-ийн нэр `next1-project` хэвээр.
 
 Лаборатори №9: Git, GitHub, Docker болон deployment туршсан.
+
+cd ~/Documents/NEXT_1/my-app/backend
+npm start
+
+cd ~/Documents/NEXT_1/my-app/frontend
+npm run dev

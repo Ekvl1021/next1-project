@@ -113,3 +113,48 @@ test("Нэг хэрэглэгчийн зургаа дахь хүсэлт 429; AP
   const other = jwt.sign({ sub: "2", username: "other", role: "student" }, process.env.JWT_SECRET);
   expect((await request(app).post("/api/ai/ask").set("Authorization", `Bearer ${other}`).send({ courseId: "42", question: "Асуулт" })).status).toBe(200);
 });
+
+test.each([
+  ["teacher", "lessonPlan", "хичээлийн төлөвлөгөөний ноорог"],
+  ["admin", "lessonPlan", "хичээлийн төлөвлөгөөний ноорог"],
+  ["teacher", "quiz", "багш хянаж ашиглах шалгалтын ноорог"],
+  ["student", "quiz", "оюутны бие даан давтах дасгал"],
+  ["teacher", "translate", "монгол хэл рүү орчуул"],
+  ["student", "translate", "монгол хэл рүү орчуул"],
+  ["student", "recommend", "сурах материал санал болго"],
+  ["teacher", "recommend", "сурах материал санал болго"],
+])("%s: %s сонголтыг тусгай заавраар гүйцэтгэнэ", async (role, task, instruction) => {
+  const question = "JavaScript runs in the browser.";
+  const response = await send(role, { courseId: "42", task, question });
+  expect(response.status).toBe(200);
+  expect(response.body.task).toBe(task);
+  const request = create.mock.calls[0][0];
+  expect(request.instructions).toContain(instruction);
+  expect(request.store).toBe(false);
+  const payload = JSON.parse(request.input);
+  expect(payload.question).toBe(question);
+  if (task === "translate" || task === "quiz") expect(payload).not.toHaveProperty("course");
+});
+
+test("Оюутан багшийн хичээлийн төлөвлөгөөг ашиглахгүй", async () => {
+  expect((await send("student", { courseId: "42", task: "lessonPlan", question: "Төлөвлөгөө гарга" })).status).toBe(403);
+  expect(findCourse).not.toHaveBeenCalled();
+  expect(makeClient).not.toHaveBeenCalled();
+});
+
+test("Шинэ сонголтын хувьд багшийн хичээлд хандах эрх хэвээр үйлчилнэ", async () => {
+  findCourse.mockResolvedValue({ id: 42, title: "Хичээл", teacher: "other-teacher" });
+  expect((await send("teacher", { courseId: "42", task: "lessonPlan", question: "Төлөвлөгөө гарга" })).status).toBe(403);
+  expect(create).not.toHaveBeenCalled();
+});
+
+test("Хураангуйлал эх материалыг дамжуулна, хичээлийн багшийн нэр болон нэмэлт хувийн талбарыг дамжуулахгүй", async () => {
+  findCourse.mockResolvedValue({ id: 42, title: "Веб систем", teacher: "teacher", email: "private@example.com", credits: 3 });
+  expect((await send("student", { courseId: "42", task: "summary", question: "A browser renders HTML." })).status).toBe(200);
+  const request = create.mock.calls[0][0];
+  expect(request.instructions).toContain("оруулсан эх материалыг");
+  expect(JSON.parse(request.input)).toEqual({
+    course: { title: "Веб систем", credits: 3 },
+    question: "A browser renders HTML.",
+  });
+});
