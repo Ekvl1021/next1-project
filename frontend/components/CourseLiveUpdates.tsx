@@ -28,7 +28,10 @@ export default function CourseLiveUpdates({ courseId, courseIds, onUpdate }: Pro
     const url = process.env.NEXT_PUBLIC_SOCKET_URL || process.env.NEXT_PUBLIC_API_URL || "http://localhost:3002";
     if (ids.length === 0) return;
 
-    const socket = io(url, { transports: ["websocket"] });
+    const socket = io(url, {
+      transports: ["websocket"],
+      auth: callback => callback({ token: localStorage.getItem("surgaal-token") }),
+    });
     socket.on("connect", () => {
       ids.forEach(id => socket.emit("joinCourse", id));
     });

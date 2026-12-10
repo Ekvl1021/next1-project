@@ -1,4 +1,5 @@
-const app = require("./app");
+const entry = require("./app");
+const app = entry.expressApp || entry;
 const { read } = require("./store");
 const server = app.get("httpServer");
 const port = Number(process.env.PORT || 3002);

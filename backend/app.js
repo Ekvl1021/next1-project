@@ -8,6 +8,7 @@ const jwt = require("jsonwebtoken");
 const { read, write } = require("./store");
 const { authenticateToken } = require("./middlewares/auth");
 const { authorizeRoles } = require("./middlewares/authorize");
+const { createCourseWatcher } = require("./services/courseWatcher");
 const logger = require("./middlewares/logger");
 const { validateCourse } = require("./middlewares/validateCourse");
 const { errorHandler } = require("./middlewares/errorHandler");
@@ -32,15 +33,56 @@ app.use(cors({
   allowedHeaders: ["Content-Type", "Authorization"],
 }));
 const server = http.createServer(app);
+const deployed = Boolean(process.env.VERCEL);
 const io = new Server(server, {
   cors: { origin: origins, methods: ["GET", "POST"] },
+  ...(deployed ? {
+    transports: ["websocket"],
+    allowRequest: (req, done) => done(null, !req.headers.origin || origins.includes(req.headers.origin)),
+  } : {}),
 });
+if (deployed) {
+  // Poll only actively viewed courses, on each instance with socket subscribers.
+  // An HTTP update and its subscribed browsers can be on different Vercel instances.
+  const Course = require("./models/Course");
+  const connectDB = require("./config/db");
+  const watcher = createCourseWatcher({
+    read: async ids => {
+      await connectDB();
+      return Course.find({ id: { $in: ids.map(Number) } })
+        .select("-_id id title updatedAt").maxTimeMS(4000).lean();
+    },
+    readIds: () => [...io.sockets.adapter.rooms.keys()]
+      .filter(room => /^course-[1-9]\d*$/.test(room)).map(room => room.slice(7)),
+    emit: event => io.to(`course-${event.courseId}`).emit("courseUpdated", event),
+    onError: () => console.warn("Course live updates temporarily unavailable"),
+  });
+  io.use((socket, next) => {
+    try {
+      const payload = jwt.verify(socket.handshake.auth?.token || "", process.env.JWT_SECRET);
+      if (!["admin", "teacher", "student"].includes(payload.role)) throw new Error();
+      next();
+    } catch {
+      next(new Error("Authentication required"));
+    }
+  });
+  io.sockets.adapter.on("create-room", room => {
+    if (room.startsWith("course-")) watcher.start();
+  });
+  io.sockets.adapter.on("delete-room", room => {
+    if (room.startsWith("course-")) watcher.forget(room.slice(7));
+    if (![...io.sockets.adapter.rooms.keys()].some(name => name.startsWith("course-"))) watcher.stop();
+  });
+  server.on("close", () => watcher.stop());
+}
 io.on("connection", (socket) => {
   console.log("Socket connected:", socket.id);
   socket.on("joinCourse", (courseId, acknowledge) => {
     // Accept a course identifier only, never an arbitrary room name or object.
     if (!["string", "number"].includes(typeof courseId)
-        || !/^[A-Za-z0-9_-]{1,100}$/.test(String(courseId))) {
+        || !/^[1-9]\d{0,15}$/.test(String(courseId))
+        || !Number.isSafeInteger(Number(courseId))
+        || (socket.rooms.size >= 9 && !socket.rooms.has(`course-${courseId}`))) {
       if (typeof acknowledge === "function") acknowledge({ ok: false });
       return;
     }
@@ -184,4 +226,11 @@ app.use("/api-docs", swaggerUi.setup(swaggerDocument, {
 app.get("/api/demo-error", (_req, _res, next) => next(new Error("Жишээ серверийн алдаа")));
 app.use((req, res) => res.status(404).json({ message: `Route not found: ${req.method} ${req.originalUrl}` }));
 app.use(errorHandler);
-module.exports = app;
+// Vercel detects app.js as the entrypoint. Export the HTTP server so upgrades
+// reach Socket.IO instead of falling through to Express' HTTP 404 handler.
+if (deployed) {
+  server.expressApp = app;
+  module.exports = server;
+} else {
+  module.exports = app;
+}
