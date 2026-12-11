@@ -37,7 +37,7 @@ async function getCourses(req, res) {
   } : {};
   if (req.user.role === "teacher") filter.teacher = req.user.username;
   const courses = await Course.find(filter).sort({ id: 1 }).lean();
-  res.json(courses.map(publicCourse));
+  res.set("Cache-Control", "private, no-store").json(courses.map(publicCourse));
 }
 
 async function getCourseById(req, res) {

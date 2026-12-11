@@ -83,6 +83,7 @@ test("REST: JWT-тай GET /api/courses нь database-ийн жагсаалт б
   expect(response.status).toBe(200);
   expect(Array.isArray(response.body)).toBe(true);
   expect(response.body.map(course => course.id)).toEqual(["42", "43"]);
+  expect(response.headers["cache-control"]).toBe("private, no-store");
 });
 test("Middleware: token байхгүй, буруу болон хугацаа дууссан үед 401", async () => {
   expect((await request(app).get("/api/courses")).status).toBe(401);

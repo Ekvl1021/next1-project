@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { useUser } from "../context/UserContext";
@@ -44,6 +44,7 @@ export default function Dashboard({ section: requested = "courses" }: { section?
   const router = useRouter();
   const { session, ready, signOut } = useUser();
   const [courses, setCourses] = useState<Course[]>([]);
+  const lastLocalCourseSave = useRef(0);
   const [teacherProfiles, setTeacherProfiles] = useState<TeacherProfile[]>([]);
   const [students, setStudents] = useState<Student[]>([]);
   const [mongoStudents, setMongoStudents] = useState(false);
@@ -119,6 +120,7 @@ export default function Dashboard({ section: requested = "courses" }: { section?
       if (dialog.type === "course") {
         const body = { ...Object.fromEntries(["title", "teacher", "schedule", "room", "code"].map(key => [key, String(form.get(key) || "").trim()])), credits:Number(form.get("credits")||3), year:Number(form.get("year")||1), semester:Number(form.get("semester")||1) };
         const course = await apiRequest<Course>(dialog.course ? `/courses/${dialog.course.id}` : "/courses", { method: dialog.course ? "PUT" : "POST", body: JSON.stringify(body) });
+        lastLocalCourseSave.current++;
         setCourses(current => dialog.course ? current.map(item => item.id === course.id ? course : item) : [...current, course]);
         setNotice(dialog.course ? "Хичээлийн мэдээлэл шинэчлэгдлээ." : "Хичээл нэмэгдлээ.");
       } else if (dialog.type === "student") {
@@ -127,7 +129,7 @@ export default function Dashboard({ section: requested = "courses" }: { section?
         setStudents(current => [...current, result.data]); setNotice("Оюутан бүртгэгдлээ.");
       } else if (dialog.type === "delete") {
         await apiRequest(`/${dialog.kind === "course" ? "courses" : "students"}/${dialog.id}`, { method: "DELETE" });
-        if (dialog.kind === "course") setCourses(current => current.filter(item => item.id !== dialog.id));
+        if (dialog.kind === "course") { lastLocalCourseSave.current++; setCourses(current => current.filter(item => item.id !== dialog.id)); }
         else setStudents(current => current.filter(item => String(item.id) !== dialog.id));
         setNotice("Бичлэг устгагдлаа.");
       }
@@ -142,28 +144,51 @@ export default function Dashboard({ section: requested = "courses" }: { section?
       void receiveCourseUpdate();
     }
   }
-  async function receiveCourseUpdate(event?: CourseUpdatedEvent, checkOnly = false) {
+  async function receiveCourseUpdate(event?: CourseUpdatedEvent, background = false) {
     if (receivingCourseUpdate.current) return;
     receivingCourseUpdate.current = true;
+    const generation = lastLocalCourseSave.current;
     try {
       const latest = await apiRequest<Course[]>("/courses", { cache: "no-store" });
-      if (checkOnly && latest.length === courses.length) {
-        const current = new Map(courses.map(course => [course.id, course.updatedAt]));
-        if (latest.every(course => current.has(course.id) && current.get(course.id) === course.updatedAt)) return;
-      }
+      // A background read started before our own save must not overwrite that save.
+      if (generation !== lastLocalCourseSave.current) return;
+      const signature = (course: Course) => JSON.stringify([
+        course.updatedAt, course.title, course.teacher, course.schedule, course.room,
+        course.code, course.credits, course.year, course.semester, course.category, course.sessions,
+      ]);
+      const previous = new Map(courses.map(course => [course.id, signature(course)]));
+      const changed = new Set(latest.filter(course => previous.get(course.id) !== signature(course)).map(course => course.id));
+      if (!changed.size && latest.length === courses.length) return;
       setCourses(latest);
       setDialog(current => {
         if (current?.type !== "detail") return current;
         const course = latest.find(item => item.id === current.course.id);
         return course ? { type: "detail", course } : null;
       });
-      setNotice(event?.message ?? "Хичээлийн мэдээлэл шинэчлэгдлээ");
+      if (dialog?.type !== "detail" || changed.has(dialog.course.id)) {
+        setNotice(event?.message ?? "Хичээлийн мэдээлэл шинэчлэгдлээ");
+      }
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Хичээлийн шинэчлэлтийг татаж чадсангүй.");
+      if (!background) setError(cause instanceof Error ? cause.message : "Хичээлийн шинэчлэлтийг татаж чадсангүй.");
     } finally {
       receivingCourseUpdate.current = false;
     }
   }
+
+  const refreshVisibleCourses = useEffectEvent(() => void receiveCourseUpdate(undefined, true));
+  useEffect(() => {
+    if (section !== "courses" || !loaded || !session) return;
+    // Verify saved data independently of the socket; a connected socket can still miss an event.
+    const sync = () => { if (document.visibilityState === "visible") refreshVisibleCourses(); };
+    const timer = window.setInterval(sync, 5000);
+    window.addEventListener("focus", sync);
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", sync);
+      document.removeEventListener("visibilitychange", sync);
+    };
+  }, [section, loaded, session]);
   if (!ready || !session) return <main className="sg-auth-loading"><span className="sg-spinner" /><p>Сургалтын орчин ачаалж байна…</p></main>;
   const allowed = navigation(session.role).some(link => link.key === section);
   const page = section === "courses" && session.role === "teacher" ? { title: "Миний заадаг хичээлүүд", description: "Танд хуваарилсан хичээлүүд болон сургалтын мэдээлэл." }
@@ -176,7 +201,6 @@ export default function Dashboard({ section: requested = "courses" }: { section?
     {section === "courses" && loaded && <CourseLiveUpdates
       courseId={dialog?.type === "detail" || dialog?.type === "course" ? dialog.course?.id : undefined}
       onUpdate={event => void receiveCourseUpdate(event)} onRevisions={checkCourseRevisions}
-      onSyncUnavailable={() => void receiveCourseUpdate(undefined, true)}
     />}
     <Sidebar section={section} open={navOpen} onClose={() => setNavOpen(false)} onSignOut={() => { signOut(); router.replace("/login"); }} />
     <div className="sg-workspace-body">
