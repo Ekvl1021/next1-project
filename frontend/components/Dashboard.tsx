@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { useUser } from "../context/UserContext";
@@ -15,6 +15,8 @@ import ScheduleBoard from "./ScheduleBoard";
 import Gradebook from "./Gradebook";
 import AssessmentManager from "./AssessmentManager";
 import CourseList from "./CourseList";
+import CourseAssistant from "./CourseAssistant";
+import CourseLiveUpdates, { type CourseUpdatedEvent } from "./CourseLiveUpdates";
 import Icon from "./Icon";
 import Modal from "./Modal";
 import EmptyState from "./EmptyState";
@@ -23,6 +25,7 @@ const Attendance = dynamic(() => import("./AttendanceManager"), { loading: () =>
 const CourseSelection = dynamic(() => import("./CourseSelectionManager"), { loading: () => <p className="sg-loading" role="status">Хичээл сонголт ачаалж байна…</p> });
 type Dialog = { type: "course"; course?: Course } | { type: "student" } | { type: "detail"; course: Course } | { type: "delete"; kind: "course" | "student"; id: string; title: string } | null;
 const info = {
+  assistant: { title: "AI туслах", description: "Сургалтын мэдээлэлд тулгуурласан асуулт, тайлбар, агуулгын санаа." },
   assignments: { title: "Даалгавар", description: "Хичээлийн даалгавар, материал болон илгээсэн хариу." },
   exams: { title: "Шалгалт", description: "Шалгалтын заавар, хугацаа болон хариу илгээх хэсэг." },
   overview: { title: "Нүүр хуудас", description: "Таны сургалтын мэдээлэл, хүсэлт, суралцах ахиц." },
@@ -41,6 +44,7 @@ export default function Dashboard({ section: requested = "courses" }: { section?
   const router = useRouter();
   const { session, ready, signOut } = useUser();
   const [courses, setCourses] = useState<Course[]>([]);
+  const lastLocalCourseSave = useRef(0);
   const [teacherProfiles, setTeacherProfiles] = useState<TeacherProfile[]>([]);
   const [students, setStudents] = useState<Student[]>([]);
   const [mongoStudents, setMongoStudents] = useState(false);
@@ -71,7 +75,7 @@ export default function Dashboard({ section: requested = "courses" }: { section?
       setLoaded(true);
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Өгөгдөл татаж чадсангүй."); }
     finally { setRefreshing(false); }
-  }, [canManage, session?.role]);
+  }, [canManage, session]);
   useEffect(() => {
     if (!session) return;
     let active = true;
@@ -116,6 +120,7 @@ export default function Dashboard({ section: requested = "courses" }: { section?
       if (dialog.type === "course") {
         const body = { ...Object.fromEntries(["title", "teacher", "schedule", "room", "code"].map(key => [key, String(form.get(key) || "").trim()])), credits:Number(form.get("credits")||3), year:Number(form.get("year")||1), semester:Number(form.get("semester")||1) };
         const course = await apiRequest<Course>(dialog.course ? `/courses/${dialog.course.id}` : "/courses", { method: dialog.course ? "PUT" : "POST", body: JSON.stringify(body) });
+        lastLocalCourseSave.current++;
         setCourses(current => dialog.course ? current.map(item => item.id === course.id ? course : item) : [...current, course]);
         setNotice(dialog.course ? "Хичээлийн мэдээлэл шинэчлэгдлээ." : "Хичээл нэмэгдлээ.");
       } else if (dialog.type === "student") {
@@ -124,7 +129,7 @@ export default function Dashboard({ section: requested = "courses" }: { section?
         setStudents(current => [...current, result.data]); setNotice("Оюутан бүртгэгдлээ.");
       } else if (dialog.type === "delete") {
         await apiRequest(`/${dialog.kind === "course" ? "courses" : "students"}/${dialog.id}`, { method: "DELETE" });
-        if (dialog.kind === "course") setCourses(current => current.filter(item => item.id !== dialog.id));
+        if (dialog.kind === "course") { lastLocalCourseSave.current++; setCourses(current => current.filter(item => item.id !== dialog.id)); }
         else setStudents(current => current.filter(item => String(item.id) !== dialog.id));
         setNotice("Бичлэг устгагдлаа.");
       }
@@ -132,6 +137,58 @@ export default function Dashboard({ section: requested = "courses" }: { section?
     } catch (cause) { setFormError(cause instanceof Error ? cause.message : "Хадгалж чадсангүй."); }
     finally { setBusy(false); }
   }
+  const receivingCourseUpdate = useRef(false);
+  function checkCourseRevisions(revisions: [string, string][]) {
+    const current = new Map(courses.map(course => [course.id, course.updatedAt ?? ""]));
+    if (current.size !== revisions.length || revisions.some(([id, revision]) => current.get(id) !== revision)) {
+      void receiveCourseUpdate();
+    }
+  }
+  async function receiveCourseUpdate(event?: CourseUpdatedEvent, background = false) {
+    if (receivingCourseUpdate.current) return;
+    receivingCourseUpdate.current = true;
+    const generation = lastLocalCourseSave.current;
+    try {
+      const latest = await apiRequest<Course[]>("/courses", { cache: "no-store" });
+      // A background read started before our own save must not overwrite that save.
+      if (generation !== lastLocalCourseSave.current) return;
+      const signature = (course: Course) => JSON.stringify([
+        course.updatedAt, course.title, course.teacher, course.schedule, course.room,
+        course.code, course.credits, course.year, course.semester, course.category, course.sessions,
+      ]);
+      const previous = new Map(courses.map(course => [course.id, signature(course)]));
+      const changed = new Set(latest.filter(course => previous.get(course.id) !== signature(course)).map(course => course.id));
+      if (!changed.size && latest.length === courses.length) return;
+      setCourses(latest);
+      setDialog(current => {
+        if (current?.type !== "detail") return current;
+        const course = latest.find(item => item.id === current.course.id);
+        return course ? { type: "detail", course } : null;
+      });
+      if (dialog?.type !== "detail" || changed.has(dialog.course.id)) {
+        setNotice(event?.message ?? "Хичээлийн мэдээлэл шинэчлэгдлээ");
+      }
+    } catch (cause) {
+      if (!background) setError(cause instanceof Error ? cause.message : "Хичээлийн шинэчлэлтийг татаж чадсангүй.");
+    } finally {
+      receivingCourseUpdate.current = false;
+    }
+  }
+
+  const refreshVisibleCourses = useEffectEvent(() => void receiveCourseUpdate(undefined, true));
+  useEffect(() => {
+    if (section !== "courses" || !loaded || !session) return;
+    // Verify saved data independently of the socket; a connected socket can still miss an event.
+    const sync = () => { if (document.visibilityState === "visible") refreshVisibleCourses(); };
+    const timer = window.setInterval(sync, 5000);
+    window.addEventListener("focus", sync);
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", sync);
+      document.removeEventListener("visibilitychange", sync);
+    };
+  }, [section, loaded, session]);
   if (!ready || !session) return <main className="sg-auth-loading"><span className="sg-spinner" /><p>Сургалтын орчин ачаалж байна…</p></main>;
   const allowed = navigation(session.role).some(link => link.key === section);
   const page = section === "courses" && session.role === "teacher" ? { title: "Миний заадаг хичээлүүд", description: "Танд хуваарилсан хичээлүүд болон сургалтын мэдээлэл." }
@@ -141,6 +198,10 @@ export default function Dashboard({ section: requested = "courses" }: { section?
     : section === "grades" && session.role === "teacher" ? { title: "Дүн оруулах", description: "Өөрийн хичээлийн оюутнуудад үнэлгээ оруулах." } : info[section];
   const dialogTitle = dialog?.type === "course" ? dialog.course ? "Хичээл засах" : "Шинэ хичээл" : dialog?.type === "student" ? "Оюутан бүртгэх" : dialog?.type === "delete" ? "Бичлэг устгах" : dialog?.type === "detail" ? dialog.course.title : "";
   return <div className="sg-workspace">
+    {section === "courses" && loaded && <CourseLiveUpdates
+      courseId={dialog?.type === "detail" || dialog?.type === "course" ? dialog.course?.id : undefined}
+      onUpdate={event => void receiveCourseUpdate(event)} onRevisions={checkCourseRevisions}
+    />}
     <Sidebar section={section} open={navOpen} onClose={() => setNavOpen(false)} onSignOut={() => { signOut(); router.replace("/login"); }} />
     <div className="sg-workspace-body">
       <header className="sg-topbar"><div className="sg-topbar-left"><button className="sg-icon-button sg-mobile-menu" onClick={() => setNavOpen(true)} aria-label="Цэс нээх" aria-expanded={navOpen} aria-controls="app-sidebar"><Icon name="menu" /></button><span className="sg-breadcrumb">Миний орчин <span>/</span> <strong>{page.title}</strong></span></div><div className="sg-topbar-user"><span className="sg-role-tag">{session.role === "admin" ? "Админ" : session.role === "teacher" ? "Багш" : "Оюутан"}</span><span className="sg-avatar sg-avatar-light">{session.name.charAt(0).toUpperCase()}</span><strong>{session.name}</strong>{session.role === "student" && <button className="sg-button sg-secondary sg-topbar-signout" onClick={() => { signOut(); router.replace("/login"); }}><Icon name="logout" size={16} /><span>Гарах</span></button>}</div></header>
@@ -149,6 +210,7 @@ export default function Dashboard({ section: requested = "courses" }: { section?
       {error && <div className="sg-error" role="alert">{error}<button onClick={() => void load()}>Дахин оролдох</button></div>}
       {!allowed ? <EmptyState title="Энэ хэсэгт хандах эрхгүй" text="Өөрийн сургалтын орчны цэсээс тохирох хэсгийг сонгоно уу." />
         : section === "overview" ? <AcademicHome courses={courses} students={students} />
+        : section === "assistant" ? <CourseAssistant courses={courses} canSuggestAssignments={canManage} />
         : section === "teachers" ? <TeacherDirectory />
         : section === "planner" ? <Curriculum courses={courses} />
         : section === "assignments" || section === "exams" ? <AssessmentManager key={`${session.name}-${section}`} kind={section === "exams" ? "exam" : "assignment"} />
@@ -164,7 +226,7 @@ export default function Dashboard({ section: requested = "courses" }: { section?
       <footer className="sg-footer"><span>EDURA · Сургалтын орчин</span><span>Хичээлдээ төвлөр. Бусдыг цэгцэл.</span></footer></main>
     </div>
     <Modal open={!!dialog} title={dialogTitle} busy={busy} onClose={() => setDialog(null)}>
-      {dialog?.type === "detail" ? <><div className="sg-course-detail"><span className="sg-detail-emblem"><Icon name="book" size={32} /></span><p>Хичээлийн мэдээлэл</p><dl><div><dt>Багш</dt><dd>{dialog.course.teacher}</dd></div><div><dt>Хуваарь</dt><dd>{dialog.course.schedule}</dd></div><div><dt>Өрөө</dt><dd>{dialog.course.room}</dd></div><div><dt>Зөвшөөрсөн оюутан</dt><dd>{enrollmentCount(dialog.course.id)}</dd></div></dl></div><div className="sg-dialog-actions"><button className="sg-button sg-secondary" onClick={() => setDialog(null)}>Хаах</button>{session.role === "student" && <button className="sg-button sg-primary" onClick={() => { setDialog(null); router.push("/course-selection"); }}>Хичээл сонгох</button>}{isAdmin && <button className="sg-button sg-primary" onClick={() => editCourse(dialog.course)}>Мэдээлэл засах</button>}</div></> : <form onSubmit={saveForm} key={dialog?.type === "course" ? dialog.course?.id || "new" : dialog?.type}>
+      {dialog?.type === "detail" ? <>{notice && <p className="sg-success" role="status">{notice}</p>}<div className="sg-course-detail"><span className="sg-detail-emblem"><Icon name="book" size={32} /></span><p>Хичээлийн мэдээлэл</p><dl><div><dt>Багш</dt><dd>{dialog.course.teacher}</dd></div><div><dt>Хуваарь</dt><dd>{dialog.course.schedule}</dd></div><div><dt>Өрөө</dt><dd>{dialog.course.room}</dd></div><div><dt>Зөвшөөрсөн оюутан</dt><dd>{enrollmentCount(dialog.course.id)}</dd></div></dl></div><div className="sg-dialog-actions"><button className="sg-button sg-secondary" onClick={() => setDialog(null)}>Хаах</button>{session.role === "student" && <button className="sg-button sg-primary" onClick={() => { setDialog(null); router.push("/course-selection"); }}>Хичээл сонгох</button>}{isAdmin && <button className="sg-button sg-primary" onClick={() => editCourse(dialog.course)}>Мэдээлэл засах</button>}</div></> : <form onSubmit={saveForm} key={dialog?.type === "course" ? dialog.course?.id || "new" : dialog?.type}>
         {dialog?.type === "course" && <div className="sg-form-fields"><div className="sg-form-row"><label>Хичээлийн код<input name="code" maxLength={120} defaultValue={dialog.course?.code} placeholder="M.SW322" /></label><label>Кредит<input name="credits" type="number" min="0.5" max="30" step="0.5" required defaultValue={dialog.course?.credits||3} /></label></div><div className="sg-form-row"><label>Курс<select name="year" defaultValue={dialog.course?.year||1}>{[1,2,3,4].map(y=><option key={y} value={y}>{y}-р курс</option>)}</select></label><label>Улирал<select name="semester" defaultValue={dialog.course?.semester||1}>{[1,2,3,4,5,6,7,8].map(y=><option key={y} value={y}>{y}-р улирал</option>)}</select></label></div><label>Хичээлийн нэр<input name="title" required maxLength={120} defaultValue={dialog.course?.title} placeholder="Жишээ: Веб систем ба технологи" /></label><label>Багш<select name="teacher" required defaultValue={dialog.course?.teacher||''}><option value="">Багш сонгох</option>{teacherProfiles.map(t=><option key={t.id} value={t.username}>{t.displayName} ({t.username})</option>)}</select></label><div className="sg-form-row"><label>Хуваарь<input name="schedule" required readOnly={!!dialog.course} defaultValue={dialog.course?.schedule} placeholder="Даваа, 09:00–10:30" /></label><label>Өрөө<input name="room" required readOnly={!!dialog.course} defaultValue={dialog.course?.room} placeholder="A-205" /></label></div></div>}
         {dialog?.type === "student" && <div className="sg-form-fields"><label>Оюутны код<input name="code" required placeholder="ST2026001" /></label><div className="sg-form-row"><label>Овог<input name="lastName" required placeholder="Бат" /></label><label>Нэр<input name="firstName" required placeholder="Номин" /></label></div><label>Имэйл<input name="email" type="email" required placeholder="student@example.com" /></label><label>Хөтөлбөр<input name="program" required={!mongoStudents} placeholder="Программ хангамж" /></label></div>}
         {dialog?.type === "delete" && <p className="sg-delete-description"><strong>{dialog.title}</strong> бичлэгийг устгах уу? Энэ үйлдлийг буцаах боломжгүй.</p>}

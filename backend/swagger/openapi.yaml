@@ -1,58 +1,58 @@
 openapi: 3.0.3
 info:
-  title: 'University API'
+  title: 'Их сургуулийн сургалтын API'
   version: 1.0.0
-  description: 'JSON файлд суурилсан сургалтын API. Authorize хэсэгт JWT token-оо Bearer угтваргүй оруулна. Course нь төслийн title, teacher, schedule, room талбаруудыг ашиглана. Lab 8: Student CRUD uses MongoDB. Student API id is a positive integer; _id is ObjectId. GET/POST/PUT require admin or teacher; DELETE requires admin.'
+  description: 'Сургалтын системийн API. Нэвтрэх токеноо эрх баталгаажуулах хэсэгт Bearer угтваргүй оруулна. Оюутны бүртгэл MongoDB-д хадгалагдана. id нь эерэг бүхэл дугаар, _id нь MongoDB-ийн ObjectId байна.'
 servers:
   -
     url: http://localhost:3002
-    description: 'University API backend'
+    description: 'Сургалтын системийн сервер'
 security:
   -
     BearerAuth: []
 tags:
   -
-    name: Authentication
+    name: Нэвтрэлт
   -
-    name: Students
+    name: Оюутнууд
     description: >-
       Оюутны бүртгэл: оюутны код, овог нэр, имэйл болон суралцаж буй хөтөлбөрийн мэдээлэл.
       Жагсаалтыг хайлт болон хуудсаар харуулах боломжтой.
   -
-    name: Courses
+    name: Хичээлүүд
     description: >-
       Хичээлийн нэр, багш, хуваарь болон орох өрөөний мэдээлэл.
-      Оюутны сонголтыг Course Selections endpoint-оор админ зөвшөөрнө.
+      Оюутны сонголтыг хичээл сонголтын API-аар админ зөвшөөрнө.
   -
-    name: Course Selections
+    name: Хичээл сонголт
     description: >-
       Оюутны хичээл сонгох хүсэлт. Админ зөвшөөрсний дараа хичээл тухайн багшийн
       хуваарьт баталгаажсан оюутантайгаа харагдана.
   -
-    name: Departments
+    name: Тэнхимүүд
     description: >-
       Их сургуулийн тэнхимүүдийн бүртгэл болон тэнхимийн нэрийн мэдээлэл.
   -
-    name: Rooms
+    name: Өрөөнүүд
     description: >-
       Хичээл орох анги, өрөөнүүдийн бүртгэл болон өрөөний нэрийн мэдээлэл.
   -
-    name: Teachers
+    name: Багш нар
     description: >-
-      Багшийн бүртгэл: хэрэглэгчийн нэр болон багшийн role-ийн мэдээлэл.
-      Нууц үг API response-д ил гарахгүй.
+      Багшийн бүртгэл: хэрэглэгчийн нэр болон багшийн эрхийн мэдээлэл.
+      Нууц үг API хариунд ил гарахгүй.
   -
-    name: Planner
+    name: Төлөвлөгөө
     description: >-
       Нэвтэрсэн хэрэглэгчийн хуваарь, даалгавар, дүнгийн хувийн төлөвлөгөө.
       Бусад хэрэглэгчийн төлөвлөгөөг харах, өөрчлөх боломжгүй.
   -
-    name: Attendance
+    name: Ирц
     description: >-
       Хичээлийн ирц. Багш зөвхөн өөрийн хичээлд бүртгэж, оюутан зөвхөн
       өөрийн ирцийн мэдээллийг харна.
   -
-    name: Diagnostics
+    name: Оношилгоо
 components:
   securitySchemes:
     BearerAuth:
@@ -261,7 +261,7 @@ components:
         _id:
           type: string
           readOnly: true
-          description: 'MongoDB ObjectId, separate from API id'
+          description: 'API дугаараас тусдаа MongoDB ObjectId'
         createdAt:
           type: string
           format: date-time
@@ -637,24 +637,24 @@ components:
 paths:
   /students:
     get:
-      tags: [Students]
+      tags: [Оюутнууд]
       summary: 'Бүх оюутны мэдээлэл авах'
-      description: 'Alias for /api/students.'
+      description: '/api/students замтай ижил үйлдэлтэй.'
       responses:
         '200':
-          description: Students
+          description: 'Оюутнууд'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/StudentList'
         '401':
-          description: Missing, invalid or expired JWT
+          description: 'JWT токен байхгүй, буруу эсвэл хугацаа дууссан'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '403':
-          description: Permission denied
+          description: 'Хандах эрхгүй'
           content:
             application/json:
               schema:
@@ -665,48 +665,48 @@ paths:
         name: id
         in: path
         required: true
-        description: Student API id
+        description: 'Оюутны API дугаар'
         schema:
           type: integer
           minimum: 1
         example: 1
     get:
-      tags: [Students]
+      tags: [Оюутнууд]
       summary: 'Тухайн id бүхий оюутны мэдээлэл авах'
-      description: 'Alias for /api/students/{id}.'
+      description: '/api/students/{id} замтай ижил үйлдэлтэй.'
       responses:
         '200':
-          description: Student information retrieved successfully
+          description: 'Оюутны мэдээллийг амжилттай авлаа'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/StudentResult'
         '400':
-          description: Invalid student id
+          description: 'Оюутны дугаар буруу'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '401':
-          description: Missing, invalid or expired JWT
+          description: 'JWT токен байхгүй, буруу эсвэл хугацаа дууссан'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '403':
-          description: Permission denied
+          description: 'Хандах эрхгүй'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '404':
-          description: Student not found
+          description: 'Оюутан олдсонгүй'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
     patch:
-      tags: [Students]
+      tags: [Оюутнууд]
       summary: 'Оюутны сонгосон талбарыг шинэчлэх'
       requestBody:
         required: true
@@ -716,44 +716,44 @@ paths:
               $ref: '#/components/schemas/StudentPatch'
       responses:
         '200':
-          description: Updated
+          description: 'Амжилттай шинэчиллээ'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/StudentResult'
         '400':
-          description: Invalid student id or patch body
+          description: 'Оюутны дугаар эсвэл шинэчлэх өгөгдөл буруу'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '401':
-          description: Missing, invalid or expired JWT
+          description: 'JWT токен байхгүй, буруу эсвэл хугацаа дууссан'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '403':
-          description: Permission denied
+          description: 'Хандах эрхгүй'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '404':
-          description: Student not found
+          description: 'Оюутан олдсонгүй'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '409':
-          description: Duplicate code or email
+          description: 'Код эсвэл имэйл давхардсан'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
   /api/auth/login:
     post:
-      tags: [Authentication]
+      tags: [Нэвтрэлт]
       summary: 'Нэвтрэх / JWT авах'
       security: []
       requestBody:
@@ -764,43 +764,43 @@ paths:
               $ref: '#/components/schemas/Login'
       responses:
         '200':
-          description: 'Logged in'
+          description: 'Амжилттай нэвтэрлээ'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Session'
         '400':
-          description: 'Invalid request'
+          description: 'Хүсэлт буруу'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '401':
-          description: 'Authentication required or invalid/expired token'
+          description: 'Нэвтрэх шаардлагатай эсвэл токен буруу, хугацаа дууссан'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
   /api/auth/register:
     post:
-      tags: [Authentication]
+      tags: [Нэвтрэлт]
       summary: 'Нийтийн бүртгэлийг хориглох'
       description: 'Гадны хэрэглэгч бүртгүүлэх боломжгүй. Бүртгэл MongoDB users collection-д удирдлагын бүртгэлээр хийгдэнэ.'
       security: []
       responses:
         '403':
-          description: 'Public registration is disabled'
+          description: 'Нийтийн бүртгэлийг хаасан'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
   /api/teachers:
     get:
-      tags: [Teachers]
+      tags: [Багш нар]
       summary: 'Багш нарын жагсаалт'
       responses:
         '200':
-          description: Teachers
+          description: 'Багш нар'
           content:
             application/json:
               schema:
@@ -845,13 +845,13 @@ paths:
                   username: 'Л. Ганболд'
                   role: teacher
         '401':
-          description: Authentication required or invalid/expired token
+          description: 'Нэвтрэх шаардлагатай эсвэл токен буруу, хугацаа дууссан'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
     post:
-      tags: [Teachers]
+      tags: [Багш нар]
       summary: 'Багшийн бүртгэл үүсгэх (admin)'
       requestBody:
         required: true
@@ -861,31 +861,31 @@ paths:
               $ref: '#/components/schemas/TeacherInput'
       responses:
         '201':
-          description: Teacher created
+          description: 'Багш амжилттай нэмэгдлээ'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/User'
         '400':
-          description: Invalid teacher data
+          description: 'Багшийн өгөгдөл буруу'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '401':
-          description: Authentication required
+          description: 'Нэвтрэх шаардлагатай'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '403':
-          description: Admin role required
+          description: 'Админ эрх шаардлагатай'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '409':
-          description: Username already exists
+          description: 'Хэрэглэгчийн нэр бүртгэлтэй байна'
           content:
             application/json:
               schema:
@@ -900,35 +900,35 @@ paths:
           type: integer
           minimum: 1
     get:
-      tags: [Teachers]
+      tags: [Багш нар]
       summary: 'Багшийн мэдээлэл'
       responses:
         '200':
-          description: Teacher
+          description: 'Багш'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/User'
         '400':
-          description: Invalid teacher id
+          description: 'Багшийн дугаар буруу'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '401':
-          description: Authentication required
+          description: 'Нэвтрэх шаардлагатай'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '404':
-          description: Teacher not found
+          description: 'Багш олдсонгүй'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
     put:
-      tags: [Teachers]
+      tags: [Багш нар]
       summary: 'Багшийн username засах (admin); нууц үг шинэчлэх бол мөн илгээнэ'
       requestBody:
         required: true
@@ -938,43 +938,43 @@ paths:
               $ref: '#/components/schemas/TeacherUpdate'
       responses:
         '200':
-          description: Teacher updated
+          description: 'Багш амжилттай шинэчлэгдлээ'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/User'
         '400':
-          description: Invalid teacher data
+          description: 'Багшийн өгөгдөл буруу'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '401':
-          description: Authentication required
+          description: 'Нэвтрэх шаардлагатай'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '403':
-          description: Admin role required
+          description: 'Админ эрх шаардлагатай'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '404':
-          description: Teacher not found
+          description: 'Багш олдсонгүй'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '409':
-          description: Username already exists
+          description: 'Хэрэглэгчийн нэр бүртгэлтэй байна'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
     patch:
-      tags: [Teachers]
+      tags: [Багш нар]
       summary: 'Багшийн username эсвэл password хэсэгчлэн шинэчлэх (admin)'
       requestBody:
         required: true
@@ -984,78 +984,78 @@ paths:
               $ref: '#/components/schemas/TeacherPatch'
       responses:
         '200':
-          description: Teacher updated
+          description: 'Багш амжилттай шинэчлэгдлээ'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/User'
         '400':
-          description: Invalid teacher data
+          description: 'Багшийн өгөгдөл буруу'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '401':
-          description: Authentication required
+          description: 'Нэвтрэх шаардлагатай'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '403':
-          description: Admin role required
+          description: 'Админ эрх шаардлагатай'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '404':
-          description: Teacher not found
+          description: 'Багш олдсонгүй'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
     delete:
-      tags: [Teachers]
+      tags: [Багш нар]
       summary: 'Багшийн бүртгэл устгах (admin)'
       responses:
         '204':
-          description: Teacher deleted
+          description: 'Багш амжилттай устгагдлаа'
         '400':
-          description: Invalid teacher id
+          description: 'Багшийн дугаар буруу'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '401':
-          description: Authentication required
+          description: 'Нэвтрэх шаардлагатай'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '403':
-          description: Admin role required
+          description: 'Админ эрх шаардлагатай'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '404':
-          description: Teacher not found
+          description: 'Багш олдсонгүй'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '409':
-          description: Teacher is assigned to a course
+          description: 'Багшийг хичээлд оноосон байна'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
   /api/rooms:
     get:
-      tags: [Rooms]
+      tags: [Өрөөнүүд]
       summary: 'Өрөөнүүдийн жагсаалт'
       responses:
         '200':
-          description: Rooms
+          description: 'Өрөөнүүд'
           content:
             application/json:
               schema:
@@ -1084,13 +1084,13 @@ paths:
                 - id: '10'
                   name: B-102
         '401':
-          description: Authentication required or invalid/expired token
+          description: 'Нэвтрэх шаардлагатай эсвэл токен буруу, хугацаа дууссан'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
     post:
-      tags: [Rooms]
+      tags: [Өрөөнүүд]
       summary: 'Өрөө нэмэх (admin)'
       requestBody:
         required: true
@@ -1100,31 +1100,31 @@ paths:
               $ref: '#/components/schemas/RoomInput'
       responses:
         '201':
-          description: Room created
+          description: 'Өрөө амжилттай нэмэгдлээ'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Room'
         '400':
-          description: Room name is required
+          description: 'Өрөөний нэр шаардлагатай'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '401':
-          description: Authentication required
+          description: 'Нэвтрэх шаардлагатай'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '403':
-          description: Admin role required
+          description: 'Админ эрх шаардлагатай'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '409':
-          description: Room already exists
+          description: 'Өрөө бүртгэлтэй байна'
           content:
             application/json:
               schema:
@@ -1139,35 +1139,35 @@ paths:
           type: integer
           minimum: 1
     get:
-      tags: [Rooms]
+      tags: [Өрөөнүүд]
       summary: 'Өрөөний мэдээлэл'
       responses:
         '200':
-          description: Room
+          description: 'Өрөө'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Room'
         '400':
-          description: Invalid room id
+          description: 'Өрөөний дугаар буруу'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '401':
-          description: Authentication required
+          description: 'Нэвтрэх шаардлагатай'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '404':
-          description: Room not found
+          description: 'Өрөө олдсонгүй'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
     put:
-      tags: [Rooms]
+      tags: [Өрөөнүүд]
       summary: 'Өрөөний нэр засах (admin)'
       requestBody:
         required: true
@@ -1177,43 +1177,43 @@ paths:
               $ref: '#/components/schemas/RoomInput'
       responses:
         '200':
-          description: Room updated
+          description: 'Өрөө амжилттай шинэчлэгдлээ'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Room'
         '400':
-          description: Invalid room id or name
+          description: 'Өрөөний дугаар эсвэл нэр буруу'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '401':
-          description: Authentication required
+          description: 'Нэвтрэх шаардлагатай'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '403':
-          description: Admin role required
+          description: 'Админ эрх шаардлагатай'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '404':
-          description: Room not found
+          description: 'Өрөө олдсонгүй'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '409':
-          description: Duplicate or assigned room cannot be renamed
+          description: 'Давхардсан эсвэл хичээлд оноосон өрөөний нэрийг өөрчлөх боломжгүй'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
     patch:
-      tags: [Rooms]
+      tags: [Өрөөнүүд]
       summary: 'Өрөөний нэр хэсэгчлэн засах (admin)'
       requestBody:
         required: true
@@ -1223,84 +1223,84 @@ paths:
               $ref: '#/components/schemas/RoomInput'
       responses:
         '200':
-          description: Room updated
+          description: 'Өрөө амжилттай шинэчлэгдлээ'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Room'
         '400':
-          description: Invalid room id or name
+          description: 'Өрөөний дугаар эсвэл нэр буруу'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '401':
-          description: Authentication required
+          description: 'Нэвтрэх шаардлагатай'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '403':
-          description: Admin role required
+          description: 'Админ эрх шаардлагатай'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '404':
-          description: Room not found
+          description: 'Өрөө олдсонгүй'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '409':
-          description: Duplicate or assigned room cannot be renamed
+          description: 'Давхардсан эсвэл хичээлд оноосон өрөөний нэрийг өөрчлөх боломжгүй'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
     delete:
-      tags: [Rooms]
+      tags: [Өрөөнүүд]
       summary: 'Өрөө устгах (admin)'
       responses:
         '204':
-          description: Room deleted
+          description: 'Өрөө амжилттай устгагдлаа'
         '400':
-          description: Invalid room id
+          description: 'Өрөөний дугаар буруу'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '401':
-          description: Authentication required
+          description: 'Нэвтрэх шаардлагатай'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '403':
-          description: Admin role required
+          description: 'Админ эрх шаардлагатай'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '404':
-          description: Room not found
+          description: 'Өрөө олдсонгүй'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '409':
-          description: Room is assigned to a course
+          description: 'Өрөөг хичээлд оноосон байна'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
   /api/departments:
     get:
-      tags: [Departments]
+      tags: [Тэнхимүүд]
       summary: 'Тэнхимүүдийн жагсаалт'
       responses:
         '200':
-          description: Departments
+          description: 'Тэнхимүүд'
           content:
             application/json:
               schema:
@@ -1313,13 +1313,13 @@ paths:
                 - id: 2
                   name: 'Математик'
         '401':
-          description: Authentication required or invalid/expired token
+          description: 'Нэвтрэх шаардлагатай эсвэл токен буруу, хугацаа дууссан'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
     post:
-      tags: [Departments]
+      tags: [Тэнхимүүд]
       summary: 'Тэнхим нэмэх (admin)'
       requestBody:
         required: true
@@ -1329,25 +1329,25 @@ paths:
               $ref: '#/components/schemas/DepartmentInput'
       responses:
         '201':
-          description: Department created
+          description: 'Тэнхим амжилттай нэмэгдлээ'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Department'
         '400':
-          description: Department name is required
+          description: 'Тэнхимийн нэр шаардлагатай'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '401':
-          description: Authentication required or invalid/expired token
+          description: 'Нэвтрэх шаардлагатай эсвэл токен буруу, хугацаа дууссан'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '403':
-          description: Admin role required
+          description: 'Админ эрх шаардлагатай'
           content:
             application/json:
               schema:
@@ -1362,35 +1362,35 @@ paths:
           type: integer
           minimum: 1
     get:
-      tags: [Departments]
+      tags: [Тэнхимүүд]
       summary: 'Тэнхимийн мэдээлэл'
       responses:
         '200':
-          description: Department
+          description: 'Тэнхим'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Department'
         '400':
-          description: Invalid department id
+          description: 'Тэнхимийн дугаар буруу'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '401':
-          description: Authentication required
+          description: 'Нэвтрэх шаардлагатай'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '404':
-          description: Department not found
+          description: 'Тэнхим олдсонгүй'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
     put:
-      tags: [Departments]
+      tags: [Тэнхимүүд]
       summary: 'Тэнхимийн нэр засах (admin)'
       requestBody:
         required: true
@@ -1400,43 +1400,43 @@ paths:
               $ref: '#/components/schemas/DepartmentInput'
       responses:
         '200':
-          description: Department updated
+          description: 'Тэнхим амжилттай шинэчлэгдлээ'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Department'
         '400':
-          description: Invalid department id or name
+          description: 'Тэнхимийн дугаар эсвэл нэр буруу'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '401':
-          description: Authentication required
+          description: 'Нэвтрэх шаардлагатай'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '403':
-          description: Admin role required
+          description: 'Админ эрх шаардлагатай'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '404':
-          description: Department not found
+          description: 'Тэнхим олдсонгүй'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '409':
-          description: Duplicate department name
+          description: 'Тэнхимийн нэр давхардсан'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
     patch:
-      tags: [Departments]
+      tags: [Тэнхимүүд]
       summary: 'Тэнхимийн нэр хэсэгчлэн засах (admin)'
       requestBody:
         required: true
@@ -1446,74 +1446,74 @@ paths:
               $ref: '#/components/schemas/DepartmentInput'
       responses:
         '200':
-          description: Department updated
+          description: 'Тэнхим амжилттай шинэчлэгдлээ'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Department'
         '400':
-          description: Invalid department id or name
+          description: 'Тэнхимийн дугаар эсвэл нэр буруу'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '401':
-          description: Authentication required
+          description: 'Нэвтрэх шаардлагатай'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '403':
-          description: Admin role required
+          description: 'Админ эрх шаардлагатай'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '404':
-          description: Department not found
+          description: 'Тэнхим олдсонгүй'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '409':
-          description: Duplicate department name
+          description: 'Тэнхимийн нэр давхардсан'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
     delete:
-      tags: [Departments]
+      tags: [Тэнхимүүд]
       summary: 'Тэнхим устгах (admin)'
       responses:
         '204':
-          description: Department deleted
+          description: 'Тэнхим амжилттай устгагдлаа'
         '400':
-          description: Invalid department id
+          description: 'Тэнхимийн дугаар буруу'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '401':
-          description: Authentication required
+          description: 'Нэвтрэх шаардлагатай'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '403':
-          description: Admin role required
+          description: 'Админ эрх шаардлагатай'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '404':
-          description: Department not found
+          description: 'Тэнхим олдсонгүй'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
   /api/courses:
     get:
-      tags: [Courses]
+      tags: [Хичээлүүд]
       summary: 'Хичээлийн жагсаалт, хайлт'
       parameters:
         -
@@ -1521,10 +1521,10 @@ paths:
           in: query
           schema:
             type: string
-          description: 'Search title, teacher, schedule or room'
+          description: 'Хичээлийн нэр, багш, хуваарь эсвэл өрөөгөөр хайх'
       responses:
         '200':
-          description: Courses
+          description: 'Хичээлүүд'
           content:
             application/json:
               schema:
@@ -1593,13 +1593,13 @@ paths:
                   schedule: 'Даваа, Баасан 10:30'
                   room: B-102
         '401':
-          description: 'Authentication required or invalid/expired token'
+          description: 'Нэвтрэх шаардлагатай эсвэл токен буруу, хугацаа дууссан'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
     post:
-      tags: [Courses]
+      tags: [Хичээлүүд]
       summary: 'Хичээл нэмэх (admin, teacher)'
       requestBody:
         required: true
@@ -1609,25 +1609,25 @@ paths:
               $ref: '#/components/schemas/CourseInput'
       responses:
         '201':
-          description: Created
+          description: 'Амжилттай нэмлээ'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Course'
         '400':
-          description: 'Invalid request'
+          description: 'Хүсэлт буруу'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '401':
-          description: 'Authentication required or invalid/expired token'
+          description: 'Нэвтрэх шаардлагатай эсвэл токен буруу, хугацаа дууссан'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '403':
-          description: 'Permission denied'
+          description: 'Хандах эрхгүй'
           content:
             application/json:
               schema:
@@ -1641,29 +1641,29 @@ paths:
         schema:
           type: string
     get:
-      tags: [Courses]
+      tags: [Хичээлүүд]
       summary: 'Хичээлийн мэдээлэл'
       responses:
         '200':
-          description: Course
+          description: 'Хичээл'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Course'
         '401':
-          description: 'Authentication required or invalid/expired token'
+          description: 'Нэвтрэх шаардлагатай эсвэл токен буруу, хугацаа дууссан'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '404':
-          description: 'Resource not found'
+          description: 'Мэдээлэл олдсонгүй'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
     put:
-      tags: [Courses]
+      tags: [Хичээлүүд]
       summary: 'Хичээл засах (admin, teacher); зөвхөн өөрчлөх талбараа илгээнэ'
       requestBody:
         required: true
@@ -1673,37 +1673,37 @@ paths:
               $ref: '#/components/schemas/CourseUpdate'
       responses:
         '200':
-          description: Updated
+          description: 'Амжилттай шинэчиллээ'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Course'
         '400':
-          description: 'Invalid request'
+          description: 'Хүсэлт буруу'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '401':
-          description: 'Authentication required or invalid/expired token'
+          description: 'Нэвтрэх шаардлагатай эсвэл токен буруу, хугацаа дууссан'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '403':
-          description: 'Permission denied'
+          description: 'Хандах эрхгүй'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '404':
-          description: 'Resource not found'
+          description: 'Мэдээлэл олдсонгүй'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
     patch:
-      tags: [Courses]
+      tags: [Хичээлүүд]
       summary: 'Хичээлийн сонгосон талбарыг шинэчлэх (admin, teacher)'
       requestBody:
         required: true
@@ -1713,77 +1713,77 @@ paths:
               $ref: '#/components/schemas/CourseUpdate'
       responses:
         '200':
-          description: Updated
+          description: 'Амжилттай шинэчиллээ'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Course'
         '400':
-          description: 'Invalid request'
+          description: 'Хүсэлт буруу'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '401':
-          description: 'Authentication required or invalid/expired token'
+          description: 'Нэвтрэх шаардлагатай эсвэл токен буруу, хугацаа дууссан'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '403':
-          description: 'Permission denied'
+          description: 'Хандах эрхгүй'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '404':
-          description: 'Resource not found'
+          description: 'Мэдээлэл олдсонгүй'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
     delete:
-      tags: [Courses]
+      tags: [Хичээлүүд]
       summary: 'Хичээл устгах (admin)'
       responses:
         '204':
-          description: 'Deleted; no response body'
+          description: 'Устгасан; хариуны өгөгдөлгүй'
         '401':
-          description: 'Authentication required or invalid/expired token'
+          description: 'Нэвтрэх шаардлагатай эсвэл токен буруу, хугацаа дууссан'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '403':
-          description: 'Permission denied'
+          description: 'Хандах эрхгүй'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '404':
-          description: 'Resource not found'
+          description: 'Мэдээлэл олдсонгүй'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
   /api/demo-error:
     get:
-      tags: [Diagnostics]
-      summary: 'Error handler турших'
+      tags: [Оношилгоо]
+      summary: 'Алдаа боловсруулах үйлдлийг турших'
       security: []
       responses:
         '500':
-          description: 'Internal server error'
+          description: 'Серверийн дотоод алдаа'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
   /api/me/courses:
     get:
-      tags: [Courses]
+      tags: [Хичээлүүд]
       summary: 'Өөрийн сонгосон хичээлүүд'
       description: >-
-        Хуучин клиентүүдтэй нийцэхийн тулд хадгалсан legacy endpoint.
+        Хуучин клиентүүдтэй нийцэхийн тулд хадгалсан хуучин API зам.
         Шинэ хүсэлтээ илгээж админаар зөвшөөрүүлэхдээ /api/course-selections-г ашиглана.
       responses:
         '200':
@@ -1802,21 +1802,21 @@ paths:
                   - '1795156404930'
                   - '1795156404931'
         '401':
-          description: 'Missing, invalid or expired JWT'
+          description: 'JWT токен байхгүй, буруу эсвэл хугацаа дууссан'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '403':
-          description: 'Only students can manage their selections'
+          description: 'Зөвхөн оюутан өөрийн сонголтыг удирдана'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
     put:
-      tags: [Courses]
-      summary: 'Legacy сонгосон хичээлийн жагсаалт шинэчлэх'
-      description: 'Зөвшөөрлийн урсгал ашиглах шинэ интерфэйс энэ endpoint-ийг дуудахгүй.'
+      tags: [Хичээлүүд]
+      summary: 'Өмнөх хувилбарын сонгосон хичээлийн жагсаалт шинэчлэх'
+      description: 'Зөвшөөрлийн урсгал ашиглах шинэ интерфэйс энэ API замыг дуудахгүй.'
       requestBody:
         required: true
         content:
@@ -1852,26 +1852,26 @@ paths:
                   - '1795156404930'
                   - '1795156404931'
         '400':
-          description: 'Invalid course IDs'
+          description: 'Хичээлийн дугаарууд буруу'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '401':
-          description: 'Missing, invalid or expired JWT'
+          description: 'JWT токен байхгүй, буруу эсвэл хугацаа дууссан'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '403':
-          description: 'Only students can manage their selections'
+          description: 'Зөвхөн оюутан өөрийн сонголтыг удирдана'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
   /api/course-selections:
     get:
-      tags: [Course Selections]
+      tags: [Хичээл сонголт]
       summary: 'Хичээл сонголтын хүсэлт харах'
       description: 'Оюутан зөвхөн өөрийн хүсэлтийг, админ бүх хүсэлтийг, багш зөвхөн өөрийн заах зөвшөөрөгдсөн хичээлийг харна.'
       responses:
@@ -1884,7 +1884,7 @@ paths:
                 items:
                   $ref: '#/components/schemas/CourseSelection'
     post:
-      tags: [Course Selections]
+      tags: [Хичээл сонголт]
       summary: 'Хичээл сонгох хүсэлт илгээх'
       description: 'Оюутны сонголт админд хүлээгдэж буй төлөвөөр очно.'
       requestBody:
@@ -1919,7 +1919,7 @@ paths:
                 $ref: '#/components/schemas/Error'
   /api/course-selections/{courseId}:
     delete:
-      tags: [Course Selections]
+      tags: [Хичээл сонголт]
       summary: 'Хичээл сонголтоо цуцлах'
       parameters:
         - name: courseId
@@ -1938,7 +1938,7 @@ paths:
                 $ref: '#/components/schemas/Error'
   /api/course-selections/{studentId}/{courseId}:
     patch:
-      tags: [Course Selections]
+      tags: [Хичээл сонголт]
       summary: 'Сонголтын хүсэлтийг зөвшөөрөх эсвэл татгалзах'
       description: 'Зөвшөөрсөн хүсэлт тухайн хичээлийн багшийн хуваарьт орно.'
       parameters:
@@ -1978,7 +1978,7 @@ paths:
                 $ref: '#/components/schemas/Error'
   /api/planner:
     get:
-      tags: [Planner]
+      tags: [Төлөвлөгөө]
       summary: 'Өөрийн төлөвлөгөөг харах'
       description: 'Хуваарь, даалгавар, дүнг нэвтэрсэн хэрэглэгчээр тусгаарлан буцаана. Өгөгдөл байхгүй үед хоосон массивууд ирнэ.'
       responses:
@@ -1995,7 +1995,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
     put:
-      tags: [Planner]
+      tags: [Төлөвлөгөө]
       summary: 'Өөрийн төлөвлөгөөг хадгалах'
       description: 'schedule, tasks, grades гурвыг бүхэлд нь илгээнэ. Нэг бүртгэлийн ID давхцахгүй, бүлэг бүр 200 хүртэл мөртэй байна. grades.score нь 0–100 хувь; letter болон point серверээс автоматаар бодогдоно.'
       requestBody:
@@ -2025,7 +2025,7 @@ paths:
                 $ref: '#/components/schemas/Error'
   /api/attendance:
     get:
-      tags: [Attendance]
+      tags: [Ирц]
       summary: 'Ирц харах'
       description: 'Оюутан зөвхөн өөрийн ирцийг, багш зөвхөн өөрийн хичээлийн ирцийг, админ бүх ирцийг харна.'
       parameters:
@@ -2058,7 +2058,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
     put:
-      tags: [Attendance]
+      tags: [Ирц]
       summary: 'Хичээлийн ирц бүртгэх'
       description: 'Админ бүх хичээлд, багш зөвхөн өөрийн хичээлд ирц бүртгэнэ. Оюутан бүртгэх эрхгүй.'
       requestBody:
@@ -2094,15 +2094,15 @@ paths:
                 $ref: '#/components/schemas/Error'
   /api/students:
     get:
-      tags: [Students]
-      summary: 'MongoDB students: admin, teacher'
+      tags: [Оюутнууд]
+      summary: 'Оюутны жагсаалт авах: админ, багш'
       parameters:
         -
           name: search
           in: query
           schema:
             type: string
-          description: 'Literal case-insensitive firstName, lastName or code search'
+          description: 'Нэр, овог эсвэл кодоор том жижиг үсэг ялгахгүй хайна'
         -
           name: page
           in: query
@@ -2120,32 +2120,32 @@ paths:
             default: 5
       responses:
         '200':
-          description: 'Students ordered by numeric id'
+          description: 'Дугаараар эрэмбэлсэн оюутны жагсаалт'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/StudentList'
         '400':
-          description: 'Invalid id, query or body'
+          description: 'Дугаар, хайлтын нөхцөл эсвэл хүсэлтийн өгөгдөл буруу'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '401':
-          description: 'Missing, invalid or expired JWT'
+          description: 'JWT токен байхгүй, буруу эсвэл хугацаа дууссан'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '403':
-          description: 'Permission denied'
+          description: 'Хандах эрхгүй'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
     post:
-      tags: [Students]
-      summary: 'Create student: admin only; server generates id'
+      tags: [Оюутнууд]
+      summary: 'Оюутан нэмэх: зөвхөн админ; дугаарыг сервер үүсгэнэ'
       requestBody:
         required: true
         content:
@@ -2154,31 +2154,31 @@ paths:
               $ref: '#/components/schemas/StudentInput'
       responses:
         '201':
-          description: Created
+          description: 'Амжилттай нэмлээ'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/StudentResult'
         '400':
-          description: 'Invalid id, query or body'
+          description: 'Дугаар, хайлтын нөхцөл эсвэл хүсэлтийн өгөгдөл буруу'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '401':
-          description: 'Missing, invalid or expired JWT'
+          description: 'JWT токен байхгүй, буруу эсвэл хугацаа дууссан'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '403':
-          description: 'Permission denied'
+          description: 'Хандах эрхгүй'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '409':
-          description: 'Duplicate id, code or email'
+          description: 'Дугаар, код эсвэл имэйл давхардсан'
           content:
             application/json:
               schema:
@@ -2193,42 +2193,42 @@ paths:
           type: integer
           minimum: 1
     get:
-      tags: [Students]
-      summary: 'Student by API id: admin, teacher'
+      tags: [Оюутнууд]
+      summary: 'Дугаараар оюутны мэдээлэл авах: админ, багш'
       responses:
         '200':
-          description: Student
+          description: 'Оюутан'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/StudentResult'
         '400':
-          description: 'Invalid id, query or body'
+          description: 'Дугаар, хайлтын нөхцөл эсвэл хүсэлтийн өгөгдөл буруу'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '401':
-          description: 'Missing, invalid or expired JWT'
+          description: 'JWT токен байхгүй, буруу эсвэл хугацаа дууссан'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '403':
-          description: 'Permission denied'
+          description: 'Хандах эрхгүй'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '404':
-          description: 'Student not found'
+          description: 'Оюутан олдсонгүй'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
     put:
-      tags: [Students]
-      summary: 'Update student: admin, teacher; all four required fields'
+      tags: [Оюутнууд]
+      summary: 'Оюутны мэдээллийг шинэчлэх: админ, багш; заавал бөглөх дөрвөн талбар'
       requestBody:
         required: true
         content:
@@ -2237,44 +2237,44 @@ paths:
               $ref: '#/components/schemas/StudentInput'
       responses:
         '200':
-          description: Updated
+          description: 'Амжилттай шинэчиллээ'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/StudentResult'
         '400':
-          description: 'Invalid id, query or body'
+          description: 'Дугаар, хайлтын нөхцөл эсвэл хүсэлтийн өгөгдөл буруу'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '401':
-          description: 'Missing, invalid or expired JWT'
+          description: 'JWT токен байхгүй, буруу эсвэл хугацаа дууссан'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '403':
-          description: 'Permission denied'
+          description: 'Хандах эрхгүй'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '404':
-          description: 'Student not found'
+          description: 'Оюутан олдсонгүй'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '409':
-          description: 'Duplicate id, code or email'
+          description: 'Дугаар, код эсвэл имэйл давхардсан'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
     patch:
-      tags: [Students]
-      summary: 'Patch student fields (admin, teacher)'
+      tags: [Оюутнууд]
+      summary: 'Оюутны сонгосон талбаруудыг шинэчлэх: админ, багш'
       requestBody:
         required: true
         content:
@@ -2283,47 +2283,47 @@ paths:
               $ref: '#/components/schemas/StudentPatch'
       responses:
         '200':
-          description: Updated
+          description: 'Амжилттай шинэчиллээ'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/StudentResult'
         '400':
-          description: 'Invalid id or patch body'
+          description: 'Дугаар эсвэл шинэчлэх өгөгдөл буруу'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '401':
-          description: 'Missing, invalid or expired JWT'
+          description: 'JWT токен байхгүй, буруу эсвэл хугацаа дууссан'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '403':
-          description: 'Permission denied'
+          description: 'Хандах эрхгүй'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '404':
-          description: 'Student not found'
+          description: 'Оюутан олдсонгүй'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '409':
-          description: 'Duplicate code or email'
+          description: 'Код эсвэл имэйл давхардсан'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
     delete:
-      tags: [Students]
-      summary: 'Delete student: admin only'
+      tags: [Оюутнууд]
+      summary: 'Оюутан устгах: зөвхөн админ'
       responses:
         '200':
-          description: Deleted
+          description: 'Амжилттай устгалаа'
           content:
             application/json:
               schema:
@@ -2334,26 +2334,91 @@ paths:
                   message:
                     type: string
         '400':
-          description: 'Invalid id, query or body'
+          description: 'Дугаар, хайлтын нөхцөл эсвэл хүсэлтийн өгөгдөл буруу'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '401':
-          description: 'Missing, invalid or expired JWT'
+          description: 'JWT токен байхгүй, буруу эсвэл хугацаа дууссан'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '403':
-          description: 'Permission denied'
+          description: 'Хандах эрхгүй'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '404':
-          description: 'Student not found'
+          description: 'Оюутан олдсонгүй'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+
+  /api/ai/ask:
+    post:
+      tags: [AI туслах]
+      summary: 'Хичээлийн мэдээлэлд тулгуурласан AI тусламж авах'
+      description: 'Database өөрчлөхгүй. ideas үйлдлийг зөвхөн багш болон админ ашиглана.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [courseId, question]
+              properties:
+                courseId:
+                  type: string
+                  pattern: '^[1-9]\d*$'
+                task:
+                  type: string
+                  enum: [question, summary, description, objectives, ideas]
+                  default: question
+                question:
+                  type: string
+                  minLength: 1
+                  maxLength: 2000
+      responses:
+        '200':
+          description: 'AI хариулт'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  answer:
+                    type: string
+                  usage:
+                    type: object
+                    nullable: true
+                    properties:
+                      input_tokens:
+                        type: integer
+                      output_tokens:
+                        type: integer
+                      total_tokens:
+                        type: integer
+                  courseId:
+                    type: string
+                  task:
+                    type: string
+        '400':
+          description: 'Оролт буруу'
+        '401':
+          description: 'Нэвтрэх шаардлагатай'
+        '403':
+          description: 'Хандах эрхгүй'
+        '404':
+          description: 'Хичээл олдсонгүй'
+        '429':
+          description: 'AI хүсэлтийн хязгаар'
+        '502':
+          description: 'AI үйлчилгээний алдаа'
+        '503':
+          description: 'AI тохиргоо хийгдээгүй'
+        '504':
+          description: 'AI хариу хүлээх хугацаа дууссан'

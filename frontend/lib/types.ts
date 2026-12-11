@@ -8,7 +8,7 @@ export type Student = {
   courseId?: string;
   selectedCourses?: { id: string; title: string; status?: "pending" | "approved" | "rejected" }[];
 };
-export type Course = { id: string; title: string; teacher: string; schedule: string; room: string; code?: string; credits?: number; year?: number; semester?: number; category?: string; sessions?: CourseSession[]; approvedCount?: number; pendingCount?: number };
+export type Course = { id: string; title: string; teacher: string; schedule: string; room: string; code?: string; credits?: number; year?: number; semester?: number; category?: string; sessions?: CourseSession[]; approvedCount?: number; pendingCount?: number; updatedAt?: string };
 export type CourseSelection = {
   id: string;
   studentId: string;
@@ -20,7 +20,7 @@ export type CourseSelection = {
   createdAt: string;
   reviewedAt: string | null;
 };
-export type DashboardSection = "assignments" | "exams" | "overview" | "students" | "courses" | "planner" | "selection" | "schedule" | "grades" | "reports" | "attendance" | "teachers";
+export type DashboardSection = "assistant" | "assignments" | "exams" | "overview" | "students" | "courses" | "planner" | "selection" | "schedule" | "grades" | "reports" | "attendance" | "teachers";
 export type SessionUser = { name: string; email: string; role: "admin" | "teacher" | "student" };
 
 export type ScheduleEntry = { id: string; title: string; day: number; start: string; end: string; room: string };

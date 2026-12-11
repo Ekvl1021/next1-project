@@ -37,7 +37,7 @@ async function getCourses(req, res) {
   } : {};
   if (req.user.role === "teacher") filter.teacher = req.user.username;
   const courses = await Course.find(filter).sort({ id: 1 }).lean();
-  res.json(courses.map(publicCourse));
+  res.set("Cache-Control", "private, no-store").json(courses.map(publicCourse));
 }
 
 async function getCourseById(req, res) {
@@ -94,9 +94,19 @@ async function updateCourse(req, res) {
       updates.room = updates.sessions[0]?.room || existing.room;
     }
   }
-  const updated = await Course.findOneAndUpdate({ id }, { $set: updates }, { new: true, runValidators: true });
+  const updated = await Course.findOneAndUpdate({ id }, { $set: updates }, { returnDocument: "after", runValidators: true });
   if (!updated) return res.status(404).json({ message: "Course not found" });
-  res.json(publicCourse(updated));
+  const io = req.app.get("io");
+  if (io && !process.env.VERCEL) {
+    // Vercel instances broadcast from the shared database watcher instead.
+    // Clients join with the public course id used by the REST API, not MongoDB _id.
+    io.to(`course-${updated.id}`).emit("courseUpdated", {
+      courseId: String(updated.id),
+      title: updated.title,
+      message: "Хичээлийн мэдээлэл шинэчлэгдлээ",
+    });
+  }
+  return res.json(publicCourse(updated));
 }
 
 async function deleteCourse(req, res) {

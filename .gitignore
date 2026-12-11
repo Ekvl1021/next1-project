@@ -54,5 +54,12 @@ next-env.d.ts
 
 !frontend/.env.local.example
 
+ feature/student-api
 # Build output in any package
 **/dist/
+
+# Test coverage output
+**/coverage/
+
+!backend/.env.test.example
+ main
