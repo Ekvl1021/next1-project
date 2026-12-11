@@ -142,11 +142,15 @@ export default function Dashboard({ section: requested = "courses" }: { section?
       void receiveCourseUpdate();
     }
   }
-  async function receiveCourseUpdate(event?: CourseUpdatedEvent) {
+  async function receiveCourseUpdate(event?: CourseUpdatedEvent, checkOnly = false) {
     if (receivingCourseUpdate.current) return;
     receivingCourseUpdate.current = true;
     try {
       const latest = await apiRequest<Course[]>("/courses", { cache: "no-store" });
+      if (checkOnly && latest.length === courses.length) {
+        const current = new Map(courses.map(course => [course.id, course.updatedAt]));
+        if (latest.every(course => current.has(course.id) && current.get(course.id) === course.updatedAt)) return;
+      }
       setCourses(latest);
       setDialog(current => {
         if (current?.type !== "detail") return current;
@@ -172,6 +176,7 @@ export default function Dashboard({ section: requested = "courses" }: { section?
     {section === "courses" && loaded && <CourseLiveUpdates
       courseId={dialog?.type === "detail" || dialog?.type === "course" ? dialog.course?.id : undefined}
       onUpdate={event => void receiveCourseUpdate(event)} onRevisions={checkCourseRevisions}
+      onSyncUnavailable={() => void receiveCourseUpdate(undefined, true)}
     />}
     <Sidebar section={section} open={navOpen} onClose={() => setNavOpen(false)} onSignOut={() => { signOut(); router.replace("/login"); }} />
     <div className="sg-workspace-body">

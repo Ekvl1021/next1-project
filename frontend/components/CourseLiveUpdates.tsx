@@ -14,10 +14,12 @@ type Props = {
   courseIds?: (string | number)[];
   onUpdate?: (data: CourseUpdatedEvent) => void;
   onRevisions?: (revisions: [string, string][]) => void;
+  onSyncUnavailable?: () => void;
 };
 
-export default function CourseLiveUpdates({ courseId, courseIds, onUpdate, onRevisions }: Props) {
+export default function CourseLiveUpdates({ courseId, courseIds, onUpdate, onRevisions, onSyncUnavailable }: Props) {
   const syncEnabled = Boolean(onRevisions);
+  const handleUnavailable = useEffectEvent(() => onSyncUnavailable?.());
   const handleRevisions = useEffectEvent((revisions: [string, string][]) => onRevisions?.(revisions));
   const handleUpdate = useEffectEvent((data: CourseUpdatedEvent) => {
     console.log("Хичээлийн шууд шинэчлэлт:", data);
@@ -36,12 +38,16 @@ export default function CourseLiveUpdates({ courseId, courseIds, onUpdate, onRev
       auth: callback => callback({ token: localStorage.getItem("surgaal-token") }),
     });
     let waiting = false;
+    let active = true;
     function sync() {
-      if (!syncEnabled || !socket.connected || waiting) return;
+      if (!syncEnabled || waiting) return;
+      if (!socket.connected) { handleUnavailable(); return; }
       waiting = true;
       socket.timeout(4000).emit("syncCourses", (error: Error | null, result?: { ok: boolean; revisions?: [string, string][] }) => {
         waiting = false;
+        if (!active) return;
         if (!error && result?.ok && Array.isArray(result.revisions)) handleRevisions(result.revisions);
+        else handleUnavailable();
       });
     }
     socket.on("connect", () => {
@@ -57,6 +63,7 @@ export default function CourseLiveUpdates({ courseId, courseIds, onUpdate, onRev
       console.warn("Шууд шинэчлэлтэд холбогдож чадсангүй:", error.message);
     });
     return () => {
+      active = false;
       window.removeEventListener("focus", sync);
       if (timer !== undefined) window.clearInterval(timer);
       socket.removeAllListeners();
