@@ -8,7 +8,7 @@ export type Student = {
   courseId?: string;
   selectedCourses?: { id: string; title: string; status?: "pending" | "approved" | "rejected" }[];
 };
-export type Course = { id: string; title: string; teacher: string; schedule: string; room: string; code?: string; credits?: number; year?: number; semester?: number; category?: string; sessions?: CourseSession[]; approvedCount?: number; pendingCount?: number };
+export type Course = { id: string; title: string; teacher: string; schedule: string; room: string; code?: string; credits?: number; year?: number; semester?: number; category?: string; sessions?: CourseSession[]; approvedCount?: number; pendingCount?: number; updatedAt?: string };
 export type CourseSelection = {
   id: string;
   studentId: string;

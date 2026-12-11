@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { useUser } from "../context/UserContext";
@@ -135,18 +135,29 @@ export default function Dashboard({ section: requested = "courses" }: { section?
     } catch (cause) { setFormError(cause instanceof Error ? cause.message : "Хадгалж чадсангүй."); }
     finally { setBusy(false); }
   }
-  async function receiveCourseUpdate(event: CourseUpdatedEvent) {
+  const receivingCourseUpdate = useRef(false);
+  function checkCourseRevisions(revisions: [string, string][]) {
+    const current = new Map(courses.map(course => [course.id, course.updatedAt ?? ""]));
+    if (current.size !== revisions.length || revisions.some(([id, revision]) => current.get(id) !== revision)) {
+      void receiveCourseUpdate();
+    }
+  }
+  async function receiveCourseUpdate(event?: CourseUpdatedEvent) {
+    if (receivingCourseUpdate.current) return;
+    receivingCourseUpdate.current = true;
     try {
-      const latest = await apiRequest<Course[]>("/courses");
+      const latest = await apiRequest<Course[]>("/courses", { cache: "no-store" });
       setCourses(latest);
       setDialog(current => {
-        if (current?.type !== "detail" || current.course.id !== event.courseId) return current;
-        const course = latest.find(item => item.id === event.courseId);
+        if (current?.type !== "detail") return current;
+        const course = latest.find(item => item.id === current.course.id);
         return course ? { type: "detail", course } : null;
       });
-      setNotice(event.message);
+      setNotice(event?.message ?? "Хичээлийн мэдээлэл шинэчлэгдлээ");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Хичээлийн шинэчлэлтийг татаж чадсангүй.");
+    } finally {
+      receivingCourseUpdate.current = false;
     }
   }
   if (!ready || !session) return <main className="sg-auth-loading"><span className="sg-spinner" /><p>Сургалтын орчин ачаалж байна…</p></main>;
@@ -158,7 +169,10 @@ export default function Dashboard({ section: requested = "courses" }: { section?
     : section === "grades" && session.role === "teacher" ? { title: "Дүн оруулах", description: "Өөрийн хичээлийн оюутнуудад үнэлгээ оруулах." } : info[section];
   const dialogTitle = dialog?.type === "course" ? dialog.course ? "Хичээл засах" : "Шинэ хичээл" : dialog?.type === "student" ? "Оюутан бүртгэх" : dialog?.type === "delete" ? "Бичлэг устгах" : dialog?.type === "detail" ? dialog.course.title : "";
   return <div className="sg-workspace">
-    {section === "courses" && loaded && (dialog?.type === "detail" || dialog?.type === "course") && dialog.course && <CourseLiveUpdates courseId={dialog.course.id} onUpdate={event => void receiveCourseUpdate(event)} />}
+    {section === "courses" && loaded && <CourseLiveUpdates
+      courseId={dialog?.type === "detail" || dialog?.type === "course" ? dialog.course?.id : undefined}
+      onUpdate={event => void receiveCourseUpdate(event)} onRevisions={checkCourseRevisions}
+    />}
     <Sidebar section={section} open={navOpen} onClose={() => setNavOpen(false)} onSignOut={() => { signOut(); router.replace("/login"); }} />
     <div className="sg-workspace-body">
       <header className="sg-topbar"><div className="sg-topbar-left"><button className="sg-icon-button sg-mobile-menu" onClick={() => setNavOpen(true)} aria-label="Цэс нээх" aria-expanded={navOpen} aria-controls="app-sidebar"><Icon name="menu" /></button><span className="sg-breadcrumb">Миний орчин <span>/</span> <strong>{page.title}</strong></span></div><div className="sg-topbar-user"><span className="sg-role-tag">{session.role === "admin" ? "Админ" : session.role === "teacher" ? "Багш" : "Оюутан"}</span><span className="sg-avatar sg-avatar-light">{session.name.charAt(0).toUpperCase()}</span><strong>{session.name}</strong>{session.role === "student" && <button className="sg-button sg-secondary sg-topbar-signout" onClick={() => { signOut(); router.replace("/login"); }}><Icon name="logout" size={16} /><span>Гарах</span></button>}</div></header>

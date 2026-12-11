@@ -89,6 +89,26 @@ io.on("connection", (socket) => {
     socket.join(`course-${courseId}`);
     if (typeof acknowledge === "function") acknowledge({ ok: true });
   });
+  // A newly joined or reconnected tab can have missed a room broadcast.
+  // Let the course page reconcile its authorized catalogue over this same socket.
+  let lastCatalogueSync = 0;
+  socket.on("syncCourses", async (acknowledge) => {
+    if (typeof acknowledge !== "function") return;
+    const now = Date.now();
+    if (now - lastCatalogueSync < 2000) return acknowledge({ ok: false });
+    lastCatalogueSync = now;
+    try {
+      const payload = jwt.verify(socket.handshake.auth?.token || "", process.env.JWT_SECRET);
+      if (!["admin", "teacher", "student"].includes(payload.role)) return acknowledge({ ok: false });
+      if (deployed) await require("./config/db")();
+      const filter = payload.role === "teacher" ? { teacher: payload.username } : {};
+      const rows = await require("./models/Course").find(filter).sort({ id: 1 })
+        .select("-_id id updatedAt").maxTimeMS(3000).lean();
+      acknowledge({ ok: true, revisions: rows.map(course => [String(course.id), course.updatedAt?.toISOString() ?? ""]) });
+    } catch {
+      acknowledge({ ok: false });
+    }
+  });
   socket.on("disconnect", () => console.log("Socket disconnected:", socket.id));
 });
 app.set("io", io);

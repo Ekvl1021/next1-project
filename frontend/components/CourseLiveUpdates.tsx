@@ -13,9 +13,12 @@ type Props = {
   courseId?: string | number;
   courseIds?: (string | number)[];
   onUpdate?: (data: CourseUpdatedEvent) => void;
+  onRevisions?: (revisions: [string, string][]) => void;
 };
 
-export default function CourseLiveUpdates({ courseId, courseIds, onUpdate }: Props) {
+export default function CourseLiveUpdates({ courseId, courseIds, onUpdate, onRevisions }: Props) {
+  const syncEnabled = Boolean(onRevisions);
+  const handleRevisions = useEffectEvent((revisions: [string, string][]) => onRevisions?.(revisions));
   const handleUpdate = useEffectEvent((data: CourseUpdatedEvent) => {
     console.log("Хичээлийн шууд шинэчлэлт:", data);
     onUpdate?.(data);
@@ -26,15 +29,27 @@ export default function CourseLiveUpdates({ courseId, courseIds, onUpdate }: Pro
   useEffect(() => {
     const ids = (JSON.parse(roomKey) as string[]).filter(id => /^[A-Za-z0-9_-]{1,100}$/.test(id));
     const url = process.env.NEXT_PUBLIC_SOCKET_URL || process.env.NEXT_PUBLIC_API_URL || "http://localhost:3002";
-    if (ids.length === 0) return;
+    if (ids.length === 0 && !syncEnabled) return;
 
     const socket = io(url, {
       transports: ["websocket"],
       auth: callback => callback({ token: localStorage.getItem("surgaal-token") }),
     });
+    let waiting = false;
+    function sync() {
+      if (!syncEnabled || !socket.connected || waiting) return;
+      waiting = true;
+      socket.timeout(4000).emit("syncCourses", (error: Error | null, result?: { ok: boolean; revisions?: [string, string][] }) => {
+        waiting = false;
+        if (!error && result?.ok && Array.isArray(result.revisions)) handleRevisions(result.revisions);
+      });
+    }
     socket.on("connect", () => {
       ids.forEach(id => socket.emit("joinCourse", id));
+      sync();
     });
+    const timer = syncEnabled ? window.setInterval(sync, 5000) : undefined;
+    window.addEventListener("focus", sync);
     socket.on("courseUpdated", (data: CourseUpdatedEvent) => {
       if (data && ids.includes(String(data.courseId))) handleUpdate(data);
     });
@@ -42,10 +57,12 @@ export default function CourseLiveUpdates({ courseId, courseIds, onUpdate }: Pro
       console.warn("Шууд шинэчлэлтэд холбогдож чадсангүй:", error.message);
     });
     return () => {
+      window.removeEventListener("focus", sync);
+      if (timer !== undefined) window.clearInterval(timer);
       socket.removeAllListeners();
       socket.disconnect();
     };
-  }, [roomKey]);
+  }, [roomKey, syncEnabled]);
 
   return null;
 }

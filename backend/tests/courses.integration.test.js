@@ -30,8 +30,8 @@ function once(emitter, event) {
     emitter.once(event, handler);
   });
 }
-async function join(courseId) {
-  const client = connectSocket(base, { transports: ["websocket"], reconnection: false, autoConnect: false });
+async function join(courseId, bearer) {
+  const client = connectSocket(base, { transports: ["websocket"], auth: { token: bearer }, reconnection: false, autoConnect: false });
   clients.add(client);
   const connected = once(client, "connect");
   client.connect();
@@ -116,6 +116,20 @@ test("Socket.IO: ижил room-ийн хоёр клиент update авна, ө�
   expect((await Course.findOne({ id: 42 })).title).toBe("Шууд шинэ нэр");
   await delay(150); expect(wrongRoom).not.toHaveBeenCalled();
 });
+test("Socket.IO: хоцорсон өөрчлөлт хоёр браузерын session-д WebSocket-оор илэрнэ", async () => {
+  const oldCourses = (await auth("get", "/api/courses")).body;
+  const first = await join(43, admin);
+  const second = await join(43, student);
+  const anonymous = await join(43);
+  expect(await anonymous.timeout(3000).emitWithAck("syncCourses")).toEqual({ ok: false });
+  const patch = await auth("patch", "/api/courses/42").send({ title: "Шинэ хувилбар" });
+  expect(patch.status).toBe(200);
+  expect(patch.body.updatedAt).not.toBe(oldCourses[0].updatedAt);
+  const [a, b] = await Promise.all([first, second].map(client => client.timeout(3000).emitWithAck("syncCourses")));
+  expect(a).toEqual(b);
+  expect(a).toEqual({ ok: true, revisions: [["42", patch.body.updatedAt], ["43", oldCourses[1].updatedAt]] });
+});
+
 test("Socket.IO: амжилтгүй update event илгээхгүй", async () => {
   const client = await join(42), received = jest.fn(); client.on("courseUpdated", received);
   expect((await auth("patch", "/api/courses/42").send({ title: "" })).status).toBe(400);
