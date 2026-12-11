@@ -7,7 +7,10 @@ process.env.JWT_SECRET = "ai-unit-test-secret-at-least-thirty-two-characters";
 const bearer = role => `Bearer ${jwt.sign({ sub: "1", username: role, role }, process.env.JWT_SECRET)}`;
 let app, findCourse, makeClient, create, getConfig, recordUsage;
 beforeEach(() => {
-  create = jest.fn().mockResolvedValue({ status: "completed", output_text: "Хичээлийн товч хураангуй." });
+  create = jest.fn().mockResolvedValue({
+    status: "completed",
+    output_text: "Веб систем хичээлийн гол сэдэв нь HTTP хүсэлт, REST API, өгөгдөл солилцох аргууд болон сервер-үйлчлүүлэгчийн архитектур юм. Эдгээр ойлголтыг практик жишээ, API чиглүүлэгч, алдааны зохицуулалт дээр суурилан судална.",
+  });
   findCourse = jest.fn().mockResolvedValue({ id: 42, title: "Веб систем", teacher: "teacher", credits: 3 });
   makeClient = jest.fn().mockReturnValue({ responses: { create } });
   getConfig = jest.fn().mockReturnValue({ key: "test-private-key", model: "test-model" });
@@ -23,7 +26,12 @@ test("AI route нэвтрэлт шаарддаг", async () => {
 });
 test("Хичээлийн context-оор AI хариулт авна; key хариунд орохгүй", async () => {
   const response = await send(); expect(response.status).toBe(200);
-  expect(response.body).toEqual({ answer: "Хичээлийн товч хураангуй.", usage: null, courseId: "42", task: "summary" });
+  expect(response.body).toEqual({
+    answer: "Веб систем хичээлийн гол сэдэв нь HTTP хүсэлт, REST API, өгөгдөл солилцох аргууд болон сервер-үйлчлүүлэгчийн архитектур юм. Эдгээр ойлголтыг практик жишээ, API чиглүүлэгч, алдааны зохицуулалт дээр суурилан судална.",
+    usage: null,
+    courseId: "42",
+    task: "summary",
+  });
   expect(findCourse).toHaveBeenCalledWith(42);
   expect(JSON.stringify(response.body)).not.toContain("test-private-key");
   const input = create.mock.calls[0][0];
@@ -32,12 +40,12 @@ test("Хичээлийн context-оор AI хариулт авна; key хари
   expect(JSON.parse(input.input).course.title).toBe("Веб систем");
 });
 test.each([
-  { courseId: "bad", message: "Асуулт" },
-  { courseId: "42", message: " " },
-  { courseId: "42", message: "x".repeat(2001) },
-  { courseId: "42", message: "Асуулт", task: "deleteCourse" },
-  { courseId: "42", message: "Асуулт", task: "toString" },
-])("Буруу оролтыг API дуудахаас өмнө хориглоно", async body => {
+  ["Буруу courseId", { courseId: "bad", message: "Асуулт" }],
+  ["Хоосон мессеж", { courseId: "42", message: " " }],
+  ["2000 тэмдэгтээс урт мессеж", { courseId: "42", message: "x".repeat(2001) }],
+  ["Course устгах task", { courseId: "42", message: "Асуулт", task: "deleteCourse" }],
+  ["Прототипын task нэр", { courseId: "42", message: "Асуулт", task: "toString" }],
+])("Буруу оролт: %s — API дуудахгүй", async (_caseName, body) => {
   expect((await send("admin", body)).status).toBe(400);
   expect(create).not.toHaveBeenCalled();
 });
@@ -80,8 +88,8 @@ test("Бүх task-д зөвхөн Responses API ашиглана; database write
 
 
 test("askAI: mock client зөв асуултаар дуудагдана", async () => {
-  const mockAI = { answer: jest.fn().mockResolvedValue("Mock хариулт") };
-  await expect(askAI(mockAI, "REST API гэж юу вэ?")).resolves.toBe("Mock хариулт");
+  const mockAI = { answer: jest.fn().mockResolvedValue("REST API нь HTTP протоколын дагуу URL болон HTTP аргуудыг ашиглан серверээс өгөгдөл авдаг, илгээдэг интерфэйс юм.") };
+  await expect(askAI(mockAI, "REST API гэж юу вэ?")).resolves.toBe("REST API нь HTTP протоколын дагуу URL болон HTTP аргуудыг ашиглан серверээс өгөгдөл авдаг, илгээдэг интерфэйс юм.");
   expect(mockAI.answer).toHaveBeenCalledWith("REST API гэж юу вэ?");
 });
 test("askAI: хоосон асуултыг provider руу илгээхгүй", async () => {
@@ -96,7 +104,7 @@ test("question талбарыг frontend-ээс авч хязгаар дотор
   expect(JSON.parse(create.mock.calls[0][0].input).question).toBe("REST API гэж юу вэ?");
 });
 test("Usage зөвхөн token тоонуудыг буцааж бүртгэнэ; key, асуулт log-д орохгүй", async () => {
-  create.mockResolvedValue({ status: "completed", output_text: "Хариу", usage: {
+  create.mockResolvedValue({ status: "completed", output_text: "REST API-д GET нь өгөгдөл авах, POST нь шинээр үүсгэх, PATCH нь хэсэгчлэн засах, DELETE нь устгах HTTP арга юм.", usage: {
     input_tokens: 12, output_tokens: 7, total_tokens: 19, secret: "test-private-key",
   } });
   const response = await send();
